@@ -23,6 +23,7 @@
     <div class="collapse navbar-collapse" id="nav">
       <ul class="navbar-nav me-auto">
         <li class="nav-item"><a class="nav-link" href="{{ url_for('cases.dashboard') }}"><i class="bi bi-folder2-open"></i> Cases</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('reports.verify') }}"><i class="bi bi-patch-check"></i> Verify report</a></li>
         {% if current_user.is_admin %}
         <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.users') }}"><i class="bi bi-people"></i> Users</a></li>
         <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.audit_log') }}"><i class="bi bi-journal-check"></i> Audit log</a></li>

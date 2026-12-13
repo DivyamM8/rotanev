@@ -212,3 +212,30 @@ class CustodyEvent(db.Model):
     @property
     def details_dict(self) -> dict:
         return json.loads(self.details or "{}")
+
+
+class Report(db.Model):
+    """A generated findings report. Its SHA-256 is recorded here and in the
+    custody log, so any later copy can be checked for alteration."""
+
+    __tablename__ = "reports"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    case_id: Mapped[int] = mapped_column(ForeignKey("cases.id"), index=True)
+    sequence: Mapped[int]
+    generated_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    generated_at: Mapped[datetime] = mapped_column(default=utcnow)
+    stored_path: Mapped[str] = mapped_column(String(1024))  # relative to REPORTS_DIR
+    sha256: Mapped[str] = mapped_column(String(64), index=True)
+    size_bytes: Mapped[int]
+    evidence_count: Mapped[int]
+    integrity_failures: Mapped[int]
+    chain_valid: Mapped[bool]
+    chain_head: Mapped[str] = mapped_column(String(64))  # last custody hash covered by the report
+
+    case: Mapped[Case] = relationship()
+    generated_by: Mapped[User] = relationship()
+
+    @property
+    def label(self) -> str:
+        return f"RPT-{self.case.case_number}-{self.sequence:02d}"
