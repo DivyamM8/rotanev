@@ -122,7 +122,7 @@ def test_offline_verifier_rejects_wrong_key_and_edited_signature(app, as_alice, 
 def test_verify_page_reports_signature_status(app, as_alice, tmp_path):
     _, _, label, pdf, out = _report_with_files(app, as_alice, tmp_path)
     page = as_alice.post("/reports/verify", data={"report": (open(out / f"{label}.pdf", "rb"), "r.pdf")}).data
-    assert b"signed by this instance" in page
+    assert "valid, made with this instance&#39;s current key".encode() in page
 
     # a report from before signing existed (no signature file) still verifies by hash
     sig_file = pdf.with_name(pdf.stem + ".sig.json")
@@ -283,7 +283,7 @@ def test_rotation_keeps_old_signatures_valid(app, as_alice, tmp_path):
 
     # the old report still verifies, and says it was signed by the previous key
     page = as_alice.post("/reports/verify", data={"report": (open(out / f"{label}.pdf", "rb"), "r.pdf")}).data
-    assert b"signed by this instance: valid signature (previous key" in page
+    assert "valid, made with this instance&#39;s previous key".encode() in page
     # new signatures use the new key
     with app.app_context():
         assert keys.sign({"x": 1})["key_fingerprint"] == new_fp

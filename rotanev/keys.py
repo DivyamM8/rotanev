@@ -124,7 +124,7 @@ def verify(document: dict) -> tuple[bool, str]:
     fp = document.get("key_fingerprint") if isinstance(document, dict) else None
     if fp == signing.fingerprint(current):
         ok, reason = signing.verify(document, current)
-        return ok, f"valid signature (current key {fp[:16]}…)" if ok else reason
+        return ok, f"valid, made with this instance's current key {fp[:16]}…" if ok else reason
     entry = retired_key(fp) if isinstance(fp, str) else None
     if entry is None:
         return signing.verify(document, current)  # reports the mismatch or malformation
@@ -134,4 +134,4 @@ def verify(document: dict) -> tuple[bool, str]:
     if entry.get("compromised"):
         return False, (f"signed with key {fp[:16]}…, which was revoked as compromised on "
                        f"{entry.get('revoked_at', entry['retired_at'])[:10]}: do not trust this signature")
-    return True, f"valid signature (previous key {fp[:16]}…, retired {entry['retired_at'][:10]})"
+    return True, f"valid, made with this instance's previous key {fp[:16]}… (retired {entry['retired_at'][:10]})"

@@ -28,8 +28,8 @@
           <div class="hash mt-2">SHA-256 {{ result.sha256 }}</div>
           {% set sig_ok, sig_reason = result.signature %}
           <div class="small mt-2">
-            {% if sig_ok %}<i class="bi bi-pen-fill"></i> Signature: {{ sig_reason }}
-            {% elif sig_ok is none %}<i class="bi bi-pen"></i> Signature: {{ sig_reason }}
+            {% if sig_ok %}<i class="bi bi-key-fill"></i> Signature: {{ sig_reason }}
+            {% elif sig_ok is none %}<i class="bi bi-key"></i> Signature: {{ sig_reason }}
             {% else %}<span class="text-danger fw-semibold"><i class="bi bi-exclamation-triangle-fill"></i> Signature problem: {{ sig_reason }}</span>{% endif %}
           </div>
         </div>

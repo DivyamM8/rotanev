@@ -13,7 +13,7 @@
           <tbody>
           {% for r in reports %}
             <tr>
-              <td class="mono">{{ r.label }}</td>
+              <td class="mono text-nowrap">{{ r.label }}</td>
               <td class="small">{{ r.generated_at|dt }}<div class="text-body-secondary">{{ r.generated_by.full_name }}</div></td>
               <td>{{ r.evidence_count }}</td>
               <td>{% if r.integrity_failures %}<span class="badge text-bg-danger">{{ r.integrity_failures }} failed</span>{% else %}<span class="badge text-bg-success">all intact</span>{% endif %}</td>
@@ -21,7 +21,7 @@
               <td class="hash">{{ r.sha256 }}</td>
               <td class="text-nowrap">
                 <a class="btn btn-sm btn-outline-secondary" title="Download PDF" href="{{ url_for('reports.download', report_id=r.id) }}"><i class="bi bi-download"></i></a>
-                {% if r.id in signed %}<a class="btn btn-sm btn-outline-secondary" title="Download signature" href="{{ url_for('reports.signature', report_id=r.id) }}"><i class="bi bi-pen"></i></a>{% endif %}
+                {% if r.id in signed %}<a class="btn btn-sm btn-outline-secondary" title="Download signature (.sig.json)" href="{{ url_for('reports.signature', report_id=r.id) }}"><i class="bi bi-key"></i></a>{% endif %}
               </td>
             </tr>
           {% endfor %}

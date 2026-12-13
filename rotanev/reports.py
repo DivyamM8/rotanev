@@ -40,7 +40,7 @@ def signature_status(report: Report) -> tuple[bool | None, str]:
         return False, reason
     if document["signed"].get("files", {}).get(f"{report.label}.pdf") != report.sha256:
         return False, "signature covers a different file hash"
-    return True, f"signed by this instance: {reason}"
+    return True, reason
 
 
 @bp.route("/cases/<int:case_id>/reports")
