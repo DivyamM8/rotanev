@@ -78,6 +78,16 @@ The case shown is demo data.
 - The report's SHA-256 is recorded in the custody log, and a "Verify a report"
   page tells you if a PDF someone hands back is the one Rotanev produced.
 
+**Security**
+- Account lockout and per-address throttling of sign-ins, no username
+  enumeration, idle and absolute session timeouts, sign-out everywhere on a
+  password change.
+- Strict Content-Security-Policy with per-request nonces and the usual
+  hardening headers; CSRF tokens on every form.
+- Hardened container (non-root, read-only root filesystem, no capabilities),
+  dependency auditing in CI. Details and limitations in
+  [docs/security.md](docs/security.md).
+
 ## Running with Docker
 
 ```bash
@@ -132,6 +142,9 @@ On Debian/Ubuntu the tools are `libimage-exiftool-perl` and `ffmpeg`; on Fedora
 | `ROTANEV_LOGIN_THROTTLE_LIMIT` | `20` | Failed sign-ins allowed per client address per window |
 | `ROTANEV_LOGIN_THROTTLE_WINDOW` | `600` | That window, in seconds |
 | `ROTANEV_MAX_REQUEST_BYTES` | 64 MiB | Size cap for requests other than evidence uploads |
+
+See [docs/security.md](docs/security.md) for the threat model and what these
+settings protect against.
 
 ## CLI
 
