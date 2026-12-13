@@ -24,7 +24,7 @@
           <td class="mono small text-nowrap">{% if ev.evidence %}<a href="{{ url_for('evidence.detail', evidence_id=ev.evidence.id) }}">{{ ev.evidence.label }}</a>{% endif %}</td>
           <td class="small">
             {% for k, v in ev.details_dict.items() %}
-              <div><span class="text-body-secondary">{{ k }}:</span> <span class="text-break {{ 'hash' if k in ('sha256', 'md5', 'report_sha256', 'expected_sha256', 'actual_sha256') }}">{{ v }}</span></div>
+              <div><span class="text-body-secondary">{{ k }}:</span> <span class="text-break {{ 'hash' if k in ('sha256', 'md5', 'report_sha256', 'expected_sha256', 'actual_sha256') }}">{{ v|detail }}</span></div>
             {% endfor %}
           </td>
           <td class="custody-hash mono" title="prev: {{ ev.prev_hash }}">{{ ev.entry_hash[:16] }}…</td>

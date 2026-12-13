@@ -24,7 +24,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (CondPageBreak, KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer,
                                 Table, TableStyle)
 
-from ..utils import fmt_dt, human_size
+from ..utils import fmt_detail, fmt_dt, human_size
 
 INK = colors.HexColor("#0f1b2d")
 MUTED = colors.HexColor("#5a6475")
@@ -314,7 +314,7 @@ def _custody_section(ctx: ReportContext, s: _Styles) -> list:
     rows = []
     for ev in ctx.events:
         details = ev.details_dict
-        summary = "; ".join(f"{k}: {v}" for k, v in details.items() if k not in ("text",))[:300]
+        summary = "; ".join(f"{k}: {fmt_detail(v)}" for k, v in details.items() if k not in ("text",))[:300]
         rows.append([_p(ev.id, s.small), _p(fmt_dt(ev.timestamp).replace(" UTC", ""), s.small), _p(ev.action, s.small),
                      _p(ev.actor, s.small), _p(ev.evidence.label if ev.evidence else "", s.small),
                      _p(summary, s.small), Paragraph(_txt(ev.entry_hash[:10]) + "…", s.mono)])

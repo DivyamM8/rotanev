@@ -7,7 +7,7 @@ from flask import Flask, render_template
 
 from .config import Config
 from .extensions import csrf, db, login_manager
-from .utils import fmt_dt, human_size
+from .utils import fmt_detail, fmt_dt, human_size
 
 __version__ = "0.1.0"
 
@@ -38,6 +38,7 @@ def create_app(data_dir: str | None = None, **overrides) -> Flask:
 
     app.jinja_env.filters["dt"] = fmt_dt
     app.jinja_env.filters["size"] = human_size
+    app.jinja_env.filters["detail"] = fmt_detail
 
     @app.context_processor
     def inject_globals():

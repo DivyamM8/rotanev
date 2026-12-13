@@ -27,3 +27,20 @@ def human_size(num: int | None) -> str:
             return f"{size:.0f} {unit}" if unit == "B" else f"{size:.2f} {unit}"
         size /= 1024
     return f"{num} B"
+
+
+def fmt_detail(value) -> str:
+    """Readable text for a custody-event detail value (stored as JSON)."""
+    if value is None or value == "":
+        return "—"
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, list):
+        return ", ".join(fmt_detail(v) for v in value) if value else "none"
+    if isinstance(value, dict):
+        if value.keys() == {"from", "to"}:
+            return f"{fmt_detail(value['from'])} → {fmt_detail(value['to'])}"
+        if not value:
+            return "none"
+        return ", ".join(f"{k}: {fmt_detail(v)}" for k, v in value.items())
+    return str(value)

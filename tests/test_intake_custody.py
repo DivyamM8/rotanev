@@ -137,3 +137,11 @@ def test_pages_render(app, as_alice):
     for url in (f"/cases/{case_id}", f"/evidence/{evidence_id}", f"/cases/{case_id}/custody", "/"):
         assert as_alice.get(url).status_code == 200, url
     assert as_alice.get(f"/evidence/{evidence_id}/view").headers["Content-Type"] == "image/jpeg"
+
+
+def test_custody_details_are_readable(as_alice):
+    case_id = create_case(as_alice)
+    upload(as_alice, case_id, JPEG_BYTES, **{"X-Client-SHA256": hashlib.sha256(JPEG_BYTES).hexdigest()})
+    page = as_alice.get(f"/cases/{case_id}/custody").data.decode()
+    assert ">yes</span>" in page  # transfer_verified
+    assert "{&#39;" not in page and "[]" not in page and ">True<" not in page

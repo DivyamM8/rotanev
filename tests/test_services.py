@@ -79,3 +79,21 @@ def test_store_stream_size_cap(tmp_path):
 def test_resolve_blocks_escape(tmp_path):
     with pytest.raises(vault.IntakeError):
         vault.resolve(tmp_path, "../outside")
+
+
+@pytest.mark.parametrize("value, expected", [
+    (True, "yes"),
+    (False, "no"),
+    (None, "—"),
+    ("", "—"),
+    ([], "none"),
+    (["alice", "bob"], "alice, bob"),
+    ({"exiftool": "13.55", "ffprobe": "8.1.4"}, "exiftool: 13.55, ffprobe: 8.1.4"),
+    ({"from": "Old title", "to": "New title"}, "Old title → New title"),
+    ({"title": {"from": "a", "to": "b"}}, "title: a → b"),
+    ({"from": [], "to": ["bob"]}, "none → bob"),
+    (30721, "30721"),
+])
+def test_fmt_detail(value, expected):
+    from rotanev.utils import fmt_detail
+    assert fmt_detail(value) == expected
