@@ -1,8 +1,8 @@
 from datetime import UTC, datetime
 from urllib.parse import unquote
 
-from flask import (Blueprint, abort, current_app, flash, jsonify, redirect, render_template,
-                   request, send_file, url_for)
+from flask import (Blueprint, Response, abort, current_app, flash, jsonify, redirect,
+                   render_template, request, send_file, url_for)
 from flask_login import current_user, login_required
 from sqlalchemy import func, select
 
@@ -10,7 +10,7 @@ from .access import get_case_or_403, require_open
 from .extensions import db
 from .models import INTEGRITY_INTACT, CustodyEvent, Evidence, EvidenceNote
 from .processing import analyze_evidence, verify_integrity
-from .services import custody, filetype, metadata, vault
+from .services import checkpoint, custody, filetype, metadata, signing, vault
 
 bp = Blueprint("evidence", __name__)
 
@@ -239,3 +239,18 @@ def custody_log(case_id: int):
     report = custody.verify_chain(case.id)
     return render_template("cases/custody.html", case=case, events=custody.chain_events(case.id),
                            chain=report)
+
+
+@bp.route("/cases/<int:case_id>/custody/checkpoint", methods=["POST"])
+@login_required
+def custody_checkpoint(case_id: int):
+    """Download a signed checkpoint of the case chain (works on closed cases too)."""
+    case = get_case_or_403(case_id)
+    document = checkpoint.issue(case, user=current_user)
+    db.session.commit()
+    return checkpoint_download(document)
+
+
+def checkpoint_download(document: dict) -> Response:
+    return Response(signing.dumps(document), mimetype="application/json", headers={
+        "Content-Disposition": f"attachment; filename={checkpoint.filename(document)}"})

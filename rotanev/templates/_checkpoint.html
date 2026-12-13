@@ -1,0 +1,7 @@
+<div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
+  <div class="small text-body-secondary">A signed checkpoint records the chain head now. Keep it outside Rotanev: if the log is later rewritten, even with recomputed hashes, it will no longer match.</div>
+  <form method="post" action="{{ checkpoint_url }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-sm btn-outline-primary text-nowrap"><i class="bi bi-bookmark-check"></i> Download signed checkpoint</button>
+  </form>
+</div>

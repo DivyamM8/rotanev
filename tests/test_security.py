@@ -90,7 +90,8 @@ def test_success_resets_failure_count(app, client):
 def test_failure_message_does_not_reveal_usernames(app, client):
     unknown = _fail(client, "nobody").data
     wrong = _fail(client, "alice").data
-    strip = lambda html: re.sub(rb'name="csrf-token" content="[^"]+"', b"", html)
+    # CSRF tokens embed a timestamp, so they differ between any two responses
+    strip = lambda html: re.sub(rb'name="csrf[-_]token" (content|value)="[^"]+"', b"", html)
     assert strip(unknown) == strip(wrong)
 
 

@@ -43,6 +43,25 @@ availability attacks beyond basic rate limiting.
 - Generated reports record the chain head they cover and their own SHA-256,
   and the "Verify a report" page checks a PDF someone hands back.
 
+### Signatures
+
+- Each instance has an Ed25519 signing key, created on first start in the data
+  directory (`signing_key.pem`, mode 600). Its public key and fingerprint are
+  on the Signing key page and in the footer.
+- Every report gets a detached signature (`.sig.json`) over its SHA-256 and
+  the facts it states (chain head, integrity failures, who and when). A
+  recipient checks it offline with `rotanev/offline_verify.py` and the public
+  key, without access to Rotanev or its database.
+- **Signed custody checkpoints** close the gap a hash chain leaves open: a
+  checkpoint records the chain head (last event id and hash) and event count,
+  signed. Download one from a case's custody page or the audit log, or write
+  all of them with `flask checkpoint DIR` from cron, and keep them off the
+  server. `flask verify-checkpoint FILE` then fails if anything up to that
+  head was rewritten, even with every hash recomputed, or removed.
+- Signatures prove *which instance* produced a document. Anyone who steals the
+  private key can sign too, so it belongs in the same protected volume as the
+  evidence, and in backups.
+
 ### Access control
 
 - Two roles. Admins see everything and manage users; investigators only see
@@ -151,9 +170,13 @@ All settings are listed in the README.
 - **No encryption at rest.** Anyone who can read the data volume can read the
   evidence; use disk encryption on the host.
 - **The custody log is tamper-evident, not tamper-proof.** Someone with write
-  access to the database could rewrite the whole chain consistently. Keep
-  report PDFs (which pin a chain head) or other copies outside Rotanev to
-  detect that.
+  access to the database could rewrite the whole chain consistently. Signed
+  checkpoints and reports kept outside Rotanev detect that, but only for
+  events up to the newest checkpoint you hold.
+- **The signing key sits on the same server.** An attacker with root there can
+  sign forged documents. There is no HSM, key rotation or revocation list;
+  if the key leaks, make a new one and tell recipients the old fingerprint is
+  no longer trusted.
 - **The address throttle lives in memory** and resets on restart; account
   lockout is stored in the database and survives.
 - **No malware scanning.** Evidence may be hostile by nature; it is stored and

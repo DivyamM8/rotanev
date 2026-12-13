@@ -55,6 +55,25 @@ the host:
 
 Hook your alerting into the exit status.
 
+Signed custody checkpoints are worth taking on a schedule too. Write them to
+the container's `/tmp`, copy them out, and ship them somewhere the Rotanev host
+cannot modify (another machine, write-once storage):
+
+```cron
+45 2 * * * cd /opt/rotanev && docker compose exec -T rotanev flask checkpoint /tmp/checkpoints && docker compose cp rotanev:/tmp/checkpoints/. /srv/rotanev-checkpoints/
+```
+
+`flask verify-checkpoint FILE` later tells you whether the log still matches.
+
+## Signing key
+
+The Ed25519 key that signs reports and checkpoints is created on first start
+at `/data/signing_key.pem` (mode 600). It is part of the data volume, so the
+backup above includes it. If it is lost, a new key is created and new
+documents get a new fingerprint; older signatures can still be checked with
+the old public key, so keep a copy of that (Signing key page, "Download
+public key").
+
 ## Secret key
 
 If `ROTANEV_SECRET_KEY` is not set, a random key is generated on first start and

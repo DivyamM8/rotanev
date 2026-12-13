@@ -7,7 +7,7 @@ from .extensions import db
 from .models import ROLES, User
 from .security import password_problem
 from .utils import utcnow
-from .services import custody
+from .services import checkpoint, custody
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -104,3 +104,14 @@ def audit_log():
     """System chain: logins, failed logins and user administration."""
     return render_template("admin/audit.html", events=custody.chain_events(None),
                            chain=custody.verify_chain(None))
+
+
+@bp.route("/audit/checkpoint", methods=["POST"])
+@admin_required
+def audit_checkpoint():
+    """Download a signed checkpoint of the system chain."""
+    from .evidence import checkpoint_download
+
+    document = checkpoint.issue(None, user=current_user)
+    db.session.commit()
+    return checkpoint_download(document)

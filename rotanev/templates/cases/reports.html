@@ -19,7 +19,10 @@
               <td>{% if r.integrity_failures %}<span class="badge text-bg-danger">{{ r.integrity_failures }} failed</span>{% else %}<span class="badge text-bg-success">all intact</span>{% endif %}</td>
               <td>{% if r.chain_valid %}<span class="badge text-bg-success">intact</span>{% else %}<span class="badge text-bg-danger">broken</span>{% endif %}</td>
               <td class="hash">{{ r.sha256 }}</td>
-              <td><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('reports.download', report_id=r.id) }}"><i class="bi bi-download"></i></a></td>
+              <td class="text-nowrap">
+                <a class="btn btn-sm btn-outline-secondary" title="Download PDF" href="{{ url_for('reports.download', report_id=r.id) }}"><i class="bi bi-download"></i></a>
+                {% if r.id in signed %}<a class="btn btn-sm btn-outline-secondary" title="Download signature" href="{{ url_for('reports.signature', report_id=r.id) }}"><i class="bi bi-pen"></i></a>{% endif %}
+              </td>
             </tr>
           {% endfor %}
           </tbody>
@@ -35,7 +38,7 @@
       <div class="card-header">New findings report</div>
       <div class="card-body">
         <p class="small">The report includes case details, every evidence item with hashes, key metadata, anomaly flags, investigator notes, the full custody log, methodology and a signature block.</p>
-        <p class="small">Before writing it, Rotanev <strong>re-verifies every original</strong> and the custody chain, so the report states their condition at that moment. The PDF's own SHA-256 is then recorded in the custody log.</p>
+        <p class="small">Before writing it, Rotanev <strong>re-verifies every original</strong> and the custody chain, so the report states their condition at that moment. The PDF's own SHA-256 is then recorded in the custody log and signed with the instance's <a href="{{ url_for('reports.signing_key') }}">signing key</a>.</p>
         <form method="post" action="{{ url_for('reports.generate', case_id=case.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="btn btn-primary w-100"><i class="bi bi-file-earmark-pdf"></i> Generate report</button>

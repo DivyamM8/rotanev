@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Signing key{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <h1 class="h4 mb-1">Instance signing key</h1>
+    <p class="text-body-secondary small">This Rotanev instance signs every report, custody checkpoint and case export with an Ed25519 key. Share the public key below with anyone who must check those signatures. The private key never leaves the server.</p>
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="small-label">Fingerprint (SHA-256 of the public key)</div>
+        <div class="hash mb-3">{{ fingerprint }}</div>
+        <pre class="small bg-body-tertiary p-2 rounded mb-3">{{ pem }}</pre>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('reports.signing_key_pem') }}"><i class="bi bi-download"></i> Download public key</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">Checking a signature offline</div>
+      <div class="card-body small">
+        <p>The offline verifier is a single Python file (<span class="mono">rotanev/offline_verify.py</span>, also included in every case export). It needs only the <span class="mono">cryptography</span> package.</p>
+        <pre class="bg-body-tertiary p-2 rounded mb-2">python verify.py RPT-CR-1-01.pdf.sig.json --key rotanev-signing-key.pem --fingerprint {{ fingerprint[:16] }}</pre>
+        <p class="mb-0">Confirm the fingerprint through a second channel (for example by phone) before trusting a key you received with the files.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -44,6 +44,10 @@ class Config:
             d.mkdir(parents=True, exist_ok=True)
 
         self.SECRET_KEY = _load_secret_key(base)
+        # Ed25519 key that signs reports, checkpoints and exports (created on
+        # first start, mode 600). Back it up: if it is lost a new key is made,
+        # and older signatures can only be checked with the old public key.
+        self.SIGNING_KEY_FILE = Path(os.environ.get("ROTANEV_SIGNING_KEY_FILE", base / "signing_key.pem"))
         self.SQLALCHEMY_DATABASE_URI = os.environ.get(
             "ROTANEV_DATABASE_URL", f"sqlite:///{base / 'rotanev.db'}"
         )

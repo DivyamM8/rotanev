@@ -1,10 +1,12 @@
 import getpass
+import json
+from pathlib import Path
 
 import click
 from sqlalchemy import select
 
 from .extensions import db
-from .models import INTEGRITY_INTACT, ROLE_ADMIN, Evidence, User
+from .models import INTEGRITY_INTACT, ROLE_ADMIN, Case, Evidence, User
 from .security import password_problem
 
 
@@ -46,4 +48,49 @@ def register_cli(app):
             click.echo(f"{'OK  ' if ok else 'FAIL'} {item.case.case_number} {item.label} {status:9} {item.original_filename}")
         click.echo(f"{len(items)} items checked, {failures} failed.")
         if failures:
+            raise SystemExit(1)
+
+    @app.cli.command("checkpoint")
+    @click.argument("outdir", type=click.Path(file_okay=False, path_type=Path))
+    def checkpoint_cmd(outdir: Path):
+        """Write signed checkpoints of every custody chain (system and each case) to OUTDIR.
+
+        Run it on a schedule and keep the files off this server: a later
+        rewrite of the log, even one that recomputes every hash, will no
+        longer match them.
+        """
+        from .services import checkpoint, signing
+
+        outdir.mkdir(parents=True, exist_ok=True)
+        cases = db.session.scalars(select(Case).order_by(Case.id)).all()
+        for case in [None, *cases]:
+            document = checkpoint.issue(case)
+            db.session.commit()
+            target = outdir / checkpoint.filename(document)
+            target.write_text(signing.dumps(document), encoding="utf-8")
+            signed = document["signed"]
+            click.echo(f"{signed['case_number'] or 'system':12} {signed['event_count']:5} events  "
+                       f"head {signed['head_hash'][:16]}  -> {target}")
+
+    @app.cli.command("verify-checkpoint")
+    @click.argument("file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+    def verify_checkpoint_cmd(file: Path):
+        """Check a signed checkpoint against the live custody log. Exits 1 on any mismatch."""
+        from . import keys
+        from .services import checkpoint
+
+        try:
+            document = json.loads(file.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            raise click.ClickException(f"not a JSON file: {exc}")
+        ok, reason = keys.verify(document)
+        click.echo(f"{'OK  ' if ok else 'FAIL'} signature: {reason}")
+        if not ok:
+            raise SystemExit(1)
+        checks = checkpoint.compare(document["signed"])
+        for check in checks:
+            click.echo(f"{'OK  ' if check.ok else 'FAIL'} {check.name}: {check.detail}")
+        failed = not all(c.ok for c in checks)
+        click.echo("CHECKPOINT MATCHES" if not failed else "LOG DOES NOT MATCH THE CHECKPOINT")
+        if failed:
             raise SystemExit(1)

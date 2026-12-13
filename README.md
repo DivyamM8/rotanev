@@ -55,6 +55,8 @@ The case shown is demo data.
   Editing, deleting or reordering a past entry (even directly in the database)
   breaks the chain, and Rotanev shows where.
 - Logins and user changes go into a separate system chain.
+- Signed checkpoints of a chain can be downloaded and kept elsewhere: they
+  catch even a rewrite that recomputes every hash.
 
 **Analysis**
 - Real file type detected from the content ("magic bytes"), so a video renamed
@@ -77,6 +79,8 @@ The case shown is demo data.
   signature block. Non-Latin file names (e.g. Devanagari) render properly.
 - The report's SHA-256 is recorded in the custody log, and a "Verify a report"
   page tells you if a PDF someone hands back is the one Rotanev produced.
+- Every report is signed with the instance's Ed25519 key. Recipients can check
+  it without Rotanev: `python rotanev/offline_verify.py REPORT.pdf.sig.json --key rotanev-signing-key.pem`.
 
 **Security**
 - Account lockout and per-address throttling of sign-ins, no username
@@ -129,6 +133,7 @@ On Debian/Ubuntu the tools are `libimage-exiftool-perl` and `ffmpeg`; on Fedora
 | --- | --- | --- |
 | `ROTANEV_DATA_DIR` | `instance` | Where the database, vault and reports live |
 | `ROTANEV_SECRET_KEY` | generated, saved in the data dir | Flask session key |
+| `ROTANEV_SIGNING_KEY_FILE` | `signing_key.pem` in the data dir | Ed25519 key for signatures (created if missing) |
 | `ROTANEV_DATABASE_URL` | SQLite in the data dir | SQLAlchemy URL |
 | `ROTANEV_MAX_EVIDENCE_BYTES` | 50 GiB | Upper limit for a single upload |
 | `ROTANEV_EXIFTOOL` | `exiftool` | Path to ExifTool |
@@ -151,6 +156,10 @@ settings protect against.
 - `flask create-admin`: create an administrator (first run).
 - `flask verify-all`: re-hash every stored file. Exits with status 1 if
   anything fails, so it can be run from cron.
+- `flask checkpoint DIR`: write a signed checkpoint of every custody chain to
+  `DIR` (keep them off the server).
+- `flask verify-checkpoint FILE`: check a checkpoint against the live log.
+  Exits with status 1 if the log no longer matches.
 
 ## Database migrations
 

@@ -2,5 +2,7 @@
 {% block title %}{{ case.case_number }} custody log{% endblock %}
 {% block content %}
 {% include "cases/_header.html" %}
+{% set checkpoint_url = url_for('evidence.custody_checkpoint', case_id=case.id) %}
+{% include "_checkpoint.html" %}
 {% include "_custody_table.html" %}
 {% endblock %}

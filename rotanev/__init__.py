@@ -33,6 +33,10 @@ def create_app(data_dir: str | None = None, **overrides) -> Flask:
 
     security.init_app(app)
 
+    from . import keys
+
+    keys.init_app(app)
+
     from . import models  # noqa: F401  (register tables)
     from .auth import bp as auth_bp
     from .admin import bp as admin_bp
@@ -54,7 +58,7 @@ def create_app(data_dir: str | None = None, **overrides) -> Flask:
 
     @app.context_processor
     def inject_globals():
-        return {"app_version": __version__}
+        return {"app_version": __version__, "signing_fingerprint": app.extensions["signing_fingerprint"]}
 
     @app.errorhandler(403)
     def forbidden(_e):
