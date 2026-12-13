@@ -12,7 +12,7 @@
       <tbody>
       {% for e in case.evidence %}
         <tr>
-          <td class="mono"><a href="{{ url_for('evidence.detail', evidence_id=e.id) }}">{{ e.label }}</a></td>
+          <td class="mono text-nowrap"><a href="{{ url_for('evidence.detail', evidence_id=e.id) }}">{{ e.label }}</a></td>
           <td class="text-break"><i class="bi {{ type_icons.get(e.category, 'bi-file-earmark') }} text-body-secondary"></i> {{ e.original_filename }}
             {% for t in e.tag_list %}<span class="badge rounded-pill text-bg-light border">{{ t }}</span>{% endfor %}</td>
           <td class="small">{{ e.detected_type }}</td>

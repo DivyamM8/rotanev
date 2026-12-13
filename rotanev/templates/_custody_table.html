@@ -21,7 +21,7 @@
           <td class="small text-nowrap">{{ ev.timestamp|dt }}</td>
           <td class="mono small">{{ ev.action }}</td>
           <td class="small">{{ ev.actor }}{% if ev.ip_address %}<div class="text-body-secondary mono">{{ ev.ip_address }}</div>{% endif %}</td>
-          <td class="mono small">{% if ev.evidence %}<a href="{{ url_for('evidence.detail', evidence_id=ev.evidence.id) }}">{{ ev.evidence.label }}</a>{% endif %}</td>
+          <td class="mono small text-nowrap">{% if ev.evidence %}<a href="{{ url_for('evidence.detail', evidence_id=ev.evidence.id) }}">{{ ev.evidence.label }}</a>{% endif %}</td>
           <td class="small">
             {% for k, v in ev.details_dict.items() %}
               <div><span class="text-body-secondary">{{ k }}:</span> <span class="text-break {{ 'hash' if k in ('sha256', 'md5', 'report_sha256', 'expected_sha256', 'actual_sha256') }}">{{ v }}</span></div>
