@@ -79,6 +79,10 @@ The case shown is demo data.
   signature block. Non-Latin file names (e.g. Devanagari) render properly.
 - The report's SHA-256 is recorded in the custody log, and a "Verify a report"
   page tells you if a PDF someone hands back is the one Rotanev produced.
+- A forensic export package per case: one ZIP with the originals, a manifest
+  of all hashes, the custody log, the reports and their signatures, a signed
+  `SHA256SUMS` and the offline verifier. Originals are re-verified as they are
+  packed, and the export is logged with the package's SHA-256.
 - Every report is signed with the instance's Ed25519 key. Recipients can check
   it without Rotanev: `python rotanev/offline_verify.py REPORT.pdf.sig.json --key rotanev-signing-key.pem`.
 
@@ -160,6 +164,8 @@ settings protect against.
   `DIR` (keep them off the server).
 - `flask verify-checkpoint FILE`: check a checkpoint against the live log.
   Exits with status 1 if the log no longer matches.
+- `flask export-case CASE_NUMBER DIR`: write a case's signed export package to
+  `DIR`. Exits with status 1 if it records integrity failures or a broken chain.
 
 ## Database migrations
 

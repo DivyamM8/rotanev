@@ -8,7 +8,7 @@ from sqlalchemy import select
 from .extensions import db
 from .models import INTEGRITY_INTACT, INTEGRITY_MISMATCH, INTEGRITY_MISSING, Evidence
 from .services import anomalies, custody, filetype, metadata, vault
-from .services.hashing import hash_file
+from .services.hashing import Digests, hash_file
 from .utils import as_utc, utcnow
 
 
@@ -53,16 +53,20 @@ def analyze_evidence(item: Evidence, user) -> None:
     })
 
 
-def verify_integrity(item: Evidence, user) -> str:
-    """Re-hash the stored original and compare with the intake hash."""
+def verify_integrity(item: Evidence, user, digests: Digests | None = None) -> str:
+    """Re-hash the stored original and compare with the intake hash.
+
+    Pass digests when the caller has just read the whole file anyway (an
+    export hashes while copying), to avoid reading it a second time.
+    """
     path = evidence_path(item)
     details = {"expected_sha256": item.sha256}
-    if not path.exists():
+    if digests is None and not path.exists():
         item.integrity_status = INTEGRITY_MISSING
         action = "INTEGRITY_FAILED"
         details["result"] = "file missing from vault"
     else:
-        digests = hash_file(path, current_app.config["HASH_CHUNK_SIZE"])
+        digests = digests or hash_file(path, current_app.config["HASH_CHUNK_SIZE"])
         details["actual_sha256"] = digests.sha256
         if digests.sha256 == item.sha256 and digests.md5 == item.md5 and digests.size == item.size_bytes:
             item.integrity_status = INTEGRITY_INTACT

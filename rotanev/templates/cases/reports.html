@@ -45,6 +45,17 @@
         </form>
       </div>
     </div>
+    <div class="card mt-4">
+      <div class="card-header">Forensic export package</div>
+      <div class="card-body">
+        <p class="small">One ZIP for handing the case over: every original file, the custody log, a manifest with all hashes, the reports and their signatures, a <span class="mono">SHA256SUMS</span> file signed with the instance key, and an offline verifier.</p>
+        <p class="small">Every original is re-verified while it is packed, and the export is logged with the package's SHA-256. Large cases take a while.</p>
+        <form method="post" action="{{ url_for('reports.export_case', case_id=case.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-outline-primary w-100"><i class="bi bi-file-earmark-zip"></i> Download export package</button>
+        </form>
+      </div>
+    </div>
   </div>
 </div>
 {% endblock %}

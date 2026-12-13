@@ -132,6 +132,22 @@ def download(report_id: int):
                      download_name=f"{report.label}.pdf", max_age=0, etag=False)
 
 
+@bp.route("/cases/<int:case_id>/export", methods=["POST"])
+@login_required
+def export_case(case_id: int):
+    """Download the signed forensic export package (works on closed cases too)."""
+    from .export import build
+
+    case = get_case_or_403(case_id)
+    package = build(case, current_user)
+    db.session.commit()
+    # Open, then unlink: the temporary copy disappears however the download ends.
+    fh = open(package.path, "rb")
+    package.path.unlink()
+    return send_file(fh, mimetype="application/zip", as_attachment=True, download_name=package.filename,
+                     max_age=0, etag=False)
+
+
 @bp.route("/reports/<int:report_id>/signature")
 @login_required
 def signature(report_id: int):

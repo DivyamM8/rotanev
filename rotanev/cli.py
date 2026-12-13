@@ -94,3 +94,27 @@ def register_cli(app):
         click.echo("CHECKPOINT MATCHES" if not failed else "LOG DOES NOT MATCH THE CHECKPOINT")
         if failed:
             raise SystemExit(1)
+
+    @app.cli.command("export-case")
+    @click.argument("case_number")
+    @click.argument("outdir", type=click.Path(file_okay=False, path_type=Path))
+    def export_case_cmd(case_number: str, outdir: Path):
+        """Write the signed export package of a case to OUTDIR."""
+        import shutil
+
+        from .export import build
+
+        case = db.session.scalar(select(Case).where(Case.case_number == case_number))
+        if case is None:
+            raise click.ClickException(f"No case '{case_number}'.")
+        outdir.mkdir(parents=True, exist_ok=True)
+        package = build(case)
+        db.session.commit()
+        target = outdir / package.filename
+        shutil.move(package.path, target)
+        click.echo(f"{target}  {package.size} bytes, {package.file_count} files")
+        click.echo(f"SHA-256 {package.sha256}")
+        if package.integrity_failures or not package.chain_valid:
+            click.echo(f"WARNING: {package.integrity_failures} integrity failure(s), custody chain "
+                       f"{'intact' if package.chain_valid else 'BROKEN'}")
+            raise SystemExit(1)

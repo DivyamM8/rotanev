@@ -4,7 +4,8 @@
 Checks a signature document (*.sig.json) against a public key and, if the
 signed content lists files, that those files are unchanged. If one of them is
 a SHA256SUMS manifest (as in a case export package), every file it lists is
-checked too.
+checked too, and the custody chain in custody.json is re-walked event by
+event.
 
 Usage:
     python verify.py SIGNATURE.json --key signing-key.pem [--dir DIR] [--fingerprint HEX]
@@ -76,6 +77,28 @@ def check_sums(sums_file: Path, base: Path) -> list[str]:
     return problems
 
 
+EVENT_FIELDS = ("case_id", "evidence_id", "user_id", "actor", "action", "details", "ip_address",
+                "timestamp", "prev_hash")
+
+
+def check_custody(custody_file: Path, expected_head: str | None) -> tuple[list[str], int]:
+    """Recompute every event hash in an exported custody.json.
+    Returns (problems, event count)."""
+    document = json.loads(custody_file.read_text(encoding="utf-8"))
+    events = document.get("events", [])
+    expected_prev = document.get("genesis_hash", "0" * 64)
+    for event in events:
+        if event.get("prev_hash") != expected_prev:
+            return [f"custody event #{event.get('id')}: link to the previous event is broken"], len(events)
+        payload = {field: event.get(field) for field in EVENT_FIELDS}
+        if hashlib.sha256(canonical(payload)).hexdigest() != event.get("entry_hash"):
+            return [f"custody event #{event.get('id')}: content does not match its hash"], len(events)
+        expected_prev = event["entry_hash"]
+    if expected_head is not None and expected_prev != expected_head:
+        return ["custody log does not end at the signed chain head"], len(events)
+    return [], len(events)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Verify a Rotanev signature offline.")
     parser.add_argument("signature", type=Path, help="the .sig.json file")
@@ -130,6 +153,14 @@ def main(argv=None) -> int:
                 if not problems:
                     count = sum(1 for line in path.read_text(encoding="utf-8").splitlines() if line.strip())
                     print(f"OK     all {count} files listed in SHA256SUMS match")
+    custody_file = base / "custody.json"
+    if signed.get("type") == "case-export" and custody_file.is_file():
+        problems, count = check_custody(custody_file, signed.get("chain_head"))
+        for p in problems:
+            print(f"FAIL   {p}")
+        if not problems:
+            print(f"OK     custody chain: all {count} events re-hashed, ends at the signed head")
+        failed |= bool(problems)
     print("VERIFIED" if not failed else "NOT VERIFIED")
     return 1 if failed else 0
 

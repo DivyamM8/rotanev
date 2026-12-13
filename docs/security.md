@@ -58,6 +58,13 @@ availability attacks beyond basic rate limiting.
   all of them with `flask checkpoint DIR` from cron, and keep them off the
   server. `flask verify-checkpoint FILE` then fails if anything up to that
   head was rewritten, even with every hash recomputed, or removed.
+- **Export packages** hand a whole case over in one ZIP. `SHA256SUMS` lists
+  every file and is itself signed (`export.sig.json`); the bundled `verify.py`
+  checks the signature, every file, and recomputes the whole custody chain from
+  `custody.json`, which must end at the signed head. Originals are re-hashed
+  while they are packed, so the package states their condition at that moment.
+  Names inside the ZIP never contain path separators, so extraction stays in
+  its folder.
 - Signatures prove *which instance* produced a document. Anyone who steals the
   private key can sign too, so it belongs in the same protected volume as the
   evidence, and in backups.
