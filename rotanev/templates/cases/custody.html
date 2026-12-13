@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{{ case.case_number }} custody log{% endblock %}
+{% block content %}
+{% include "cases/_header.html" %}
+{% include "_custody_table.html" %}
+{% endblock %}

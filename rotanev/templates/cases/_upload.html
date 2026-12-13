@@ -1,0 +1,23 @@
+<div class="card mb-4" id="intake">
+  <div class="card-header">Acquire evidence</div>
+  <div class="card-body">
+    <div class="mb-3">
+      <label class="form-label small" for="source">Source / acquisition notes <span class="text-body-secondary">(applied to the files below)</span></label>
+      <input class="form-control" id="source" placeholder="e.g. Received on USB from complainant, seized phone export, email attachment from …">
+    </div>
+    <div id="dropzone" class="rt-dropzone" tabindex="0">
+      <i class="bi bi-cloud-arrow-up fs-2"></i>
+      <div>Drop evidence files here or <span class="text-primary">browse</span></div>
+      <div class="small text-body-secondary">Photos, video, audio, documents (any size). Files are hashed as they stream into the read-only vault.</div>
+      <input type="file" id="fileinput" multiple hidden>
+    </div>
+    <div id="uploads" class="mt-3"></div>
+  </div>
+</div>
+<script>
+  window.ROTANEV_UPLOAD = {
+    url: "{{ url_for('evidence.upload', case_id=case.id) }}",
+    clientHashLimit: {{ 1024 * 1024 * 1024 }}
+  };
+</script>
+<script src="{{ url_for('static', filename='js/upload.js') }}" defer></script>

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}System audit log{% endblock %}
+{% block content %}
+<h1 class="h4 mb-1">System audit log</h1>
+<p class="text-body-secondary small mb-3">Sign-ins, failed sign-in attempts and user administration. Case activity is logged in each case's custody log.</p>
+{% include "_custody_table.html" %}
+{% endblock %}

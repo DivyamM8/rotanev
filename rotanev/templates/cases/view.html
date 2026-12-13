@@ -26,13 +26,12 @@
   </div>
 </div>
 
+{% include "cases/_tabs.html" %}
 {% block case_body %}
 <div class="row g-4">
   <div class="col-lg-8">
-    <div class="card mb-4">
-      <div class="card-header">Evidence</div>
-      <div class="card-body text-center text-body-secondary py-4">No evidence acquired yet.</div>
-    </div>
+    {% include "cases/_evidence_table.html" %}
+    {% if case.is_open %}{% include "cases/_upload.html" %}{% endif %}
   </div>
   <div class="col-lg-4">
     <div class="card mb-4">

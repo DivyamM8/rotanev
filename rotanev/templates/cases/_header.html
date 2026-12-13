@@ -1,0 +1,6 @@
+<div class="mb-3">
+  <div class="small-label">Case</div>
+  <h1 class="h4 mb-1"><span class="mono">{{ case.case_number }}</span> · {{ case.title }}</h1>
+  <span class="badge text-bg-{{ 'success' if case.is_open else 'secondary' }}">{{ case.status }}</span>
+</div>
+{% include "cases/_tabs.html" %}

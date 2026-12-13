@@ -9,13 +9,14 @@
 <div class="card">
   <div class="card-body p-0">
     <table class="table table-hover align-middle mb-0">
-      <thead><tr><th>Case no.</th><th>Title</th><th>Status</th><th>Investigators</th><th>Opened</th></tr></thead>
+      <thead><tr><th>Case no.</th><th>Title</th><th>Status</th><th>Evidence</th><th>Investigators</th><th>Opened</th></tr></thead>
       <tbody>
       {% for c in cases %}
         <tr>
           <td class="mono"><a href="{{ url_for('cases.view_case', case_id=c.id) }}">{{ c.case_number }}</a></td>
           <td>{{ c.title }}</td>
           <td><span class="badge text-bg-{{ 'success' if c.is_open else 'secondary' }}">{{ c.status }}</span></td>
+          <td>{{ c.evidence|length }}</td>
           <td class="small">{{ c.investigators|map(attribute='full_name')|join(', ') or '—' }}</td>
           <td class="small">{{ c.created_at|dt }}</td>
         </tr>

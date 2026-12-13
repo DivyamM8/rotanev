@@ -1,0 +1,37 @@
+{% if chain.valid %}
+  <div class="alert alert-success d-flex gap-2 align-items-center">
+    <i class="bi bi-link-45deg fs-4"></i>
+    <div><strong>Custody chain intact.</strong> All {{ chain.event_count }} events verified: every entry matches its hash and links to the one before it.</div>
+  </div>
+{% else %}
+  <div class="alert alert-danger d-flex gap-2 align-items-center">
+    <i class="bi bi-exclamation-octagon fs-4"></i>
+    <div><strong>CUSTODY LOG TAMPERING DETECTED</strong> at event #{{ chain.broken_at }}: {{ chain.reason }}.</div>
+  </div>
+{% endif %}
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead><tr><th>#</th><th>Time (UTC)</th><th>Action</th><th>Actor</th><th>Item</th><th>Details</th><th>Entry hash</th></tr></thead>
+      <tbody>
+      {% for ev in events %}
+        <tr class="{{ 'table-danger' if not chain.valid and ev.id >= chain.broken_at }}">
+          <td class="mono small">{{ ev.id }}</td>
+          <td class="small text-nowrap">{{ ev.timestamp|dt }}</td>
+          <td class="mono small">{{ ev.action }}</td>
+          <td class="small">{{ ev.actor }}{% if ev.ip_address %}<div class="text-body-secondary mono">{{ ev.ip_address }}</div>{% endif %}</td>
+          <td class="mono small">{% if ev.evidence %}<a href="{{ url_for('evidence.detail', evidence_id=ev.evidence.id) }}">{{ ev.evidence.label }}</a>{% endif %}</td>
+          <td class="small">
+            {% for k, v in ev.details_dict.items() %}
+              <div><span class="text-body-secondary">{{ k }}:</span> <span class="text-break {{ 'hash' if k in ('sha256', 'md5', 'report_sha256', 'expected_sha256', 'actual_sha256') }}">{{ v }}</span></div>
+            {% endfor %}
+          </td>
+          <td class="custody-hash mono" title="prev: {{ ev.prev_hash }}">{{ ev.entry_hash[:16] }}…</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>

@@ -2,7 +2,7 @@ import json
 from datetime import datetime
 
 from flask_login import UserMixin
-from sqlalchemy import Column, ForeignKey, String, Table, Text
+from sqlalchemy import Column, ForeignKey, String, Table, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -81,8 +81,76 @@ class Case(db.Model):
     def can_access(self, user: User) -> bool:
         return user.is_admin or user in self.investigators
 
+    evidence: Mapped[list["Evidence"]] = relationship(
+        back_populates="case", order_by="Evidence.sequence"
+    )
+
     def __repr__(self) -> str:
         return f"<Case {self.case_number}>"
+
+
+class Evidence(db.Model):
+    __tablename__ = "evidence"
+    __table_args__ = (UniqueConstraint("case_id", "sequence"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    case_id: Mapped[int] = mapped_column(ForeignKey("cases.id"), index=True)
+    sequence: Mapped[int]  # 1, 2, 3 ... within the case → "E-001"
+
+    original_filename: Mapped[str] = mapped_column(String(512))
+    stored_path: Mapped[str] = mapped_column(String(1024))  # relative to the vault
+    size_bytes: Mapped[int]
+    sha256: Mapped[str] = mapped_column(String(64), index=True)
+    md5: Mapped[str] = mapped_column(String(32))
+
+    detected_type: Mapped[str] = mapped_column(String(128))
+    mime_type: Mapped[str] = mapped_column(String(128))
+    category: Mapped[str] = mapped_column(String(16))  # image/video/audio/document/other
+
+    source: Mapped[str] = mapped_column(Text, default="")  # where/how it was obtained
+    tags: Mapped[str] = mapped_column(String(512), default="")  # comma-separated
+    client_last_modified: Mapped[datetime | None]  # file mtime reported by the browser
+    client_sha256: Mapped[str | None] = mapped_column(String(64))  # hash computed in-browser
+
+    acquired_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    acquired_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    case: Mapped[Case] = relationship(back_populates="evidence")
+    acquired_by: Mapped[User] = relationship()
+    notes: Mapped[list["EvidenceNote"]] = relationship(
+        back_populates="evidence", order_by="EvidenceNote.created_at"
+    )
+
+    @property
+    def label(self) -> str:
+        return f"E-{self.sequence:03d}"
+
+    @property
+    def tag_list(self) -> list[str]:
+        return [t for t in self.tags.split(",") if t]
+
+    @property
+    def transfer_verified(self) -> bool | None:
+        """Did the hash computed in the browser match the server-side hash?"""
+        if not self.client_sha256:
+            return None
+        return self.client_sha256 == self.sha256
+
+
+class EvidenceNote(db.Model):
+    """Investigator findings. Append-only: notes are never edited or deleted,
+    which mirrors the contemporaneous-notes practice of forensic examiners."""
+
+    __tablename__ = "evidence_notes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    evidence_id: Mapped[int] = mapped_column(ForeignKey("evidence.id"), index=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    evidence: Mapped[Evidence] = relationship(back_populates="notes")
+    author: Mapped[User] = relationship()
 
 
 class CustodyEvent(db.Model):
@@ -92,7 +160,7 @@ class CustodyEvent(db.Model):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     case_id: Mapped[int | None] = mapped_column(ForeignKey("cases.id"), index=True)
-    evidence_id: Mapped[int | None] = mapped_column(index=True)
+    evidence_id: Mapped[int | None] = mapped_column(ForeignKey("evidence.id"), index=True)
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     actor: Mapped[str] = mapped_column(String(200))  # name frozen at the time of the event
     action: Mapped[str] = mapped_column(String(64))
@@ -101,6 +169,8 @@ class CustodyEvent(db.Model):
     timestamp: Mapped[datetime] = mapped_column(default=utcnow)
     prev_hash: Mapped[str] = mapped_column(String(64))
     entry_hash: Mapped[str] = mapped_column(String(64))
+
+    evidence: Mapped[Evidence | None] = relationship()
 
     @property
     def details_dict(self) -> dict:

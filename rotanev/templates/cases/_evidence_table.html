@@ -1,0 +1,31 @@
+{% set type_icons = {"image": "bi-file-earmark-image", "video": "bi-file-earmark-play", "audio": "bi-file-earmark-music", "document": "bi-file-earmark-text", "other": "bi-file-earmark-binary"} %}
+<div class="card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>Evidence <span class="badge text-bg-light">{{ case.evidence|length }}</span></span>
+    {% block evidence_header_actions %}{% endblock %}
+  </div>
+  <div class="card-body p-0">
+    {% if case.evidence %}
+    <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Item</th><th>Original filename</th><th>Detected type</th><th>Size</th><th>SHA-256</th><th>Acquired</th></tr></thead>
+      <tbody>
+      {% for e in case.evidence %}
+        <tr>
+          <td class="mono"><a href="{{ url_for('evidence.detail', evidence_id=e.id) }}">{{ e.label }}</a></td>
+          <td class="text-break"><i class="bi {{ type_icons.get(e.category, 'bi-file-earmark') }} text-body-secondary"></i> {{ e.original_filename }}
+            {% for t in e.tag_list %}<span class="badge rounded-pill text-bg-light border">{{ t }}</span>{% endfor %}</td>
+          <td class="small">{{ e.detected_type }}</td>
+          <td class="small text-nowrap">{{ e.size_bytes|size }}</td>
+          <td class="hash" title="{{ e.sha256 }}">{{ e.sha256[:16] }}…</td>
+          <td class="small text-nowrap">{{ e.acquired_at|dt }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+      <div class="text-center text-body-secondary py-4">No evidence acquired yet.</div>
+    {% endif %}
+  </div>
+</div>

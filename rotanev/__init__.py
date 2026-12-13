@@ -25,11 +25,13 @@ def create_app(data_dir: str | None = None, **overrides) -> Flask:
     from .auth import bp as auth_bp
     from .admin import bp as admin_bp
     from .cases import bp as cases_bp
+    from .evidence import bp as evidence_bp
     from .cli import register_cli
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(cases_bp)
+    app.register_blueprint(evidence_bp)
     register_cli(app)
 
     app.jinja_env.filters["dt"] = fmt_dt

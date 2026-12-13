@@ -81,3 +81,10 @@ def reset_password(user_id: int):
         flash(f"Password reset for '{user.username}'.", "success")
     return redirect(url_for("admin.users"))
 
+
+@bp.route("/audit")
+@admin_required
+def audit_log():
+    """System chain: logins, failed logins and user administration."""
+    return render_template("admin/audit.html", events=custody.chain_events(None),
+                           chain=custody.verify_chain(None))

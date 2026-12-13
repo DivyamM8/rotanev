@@ -1,0 +1,8 @@
+{% set tabs = [("cases.view_case", "Evidence", "bi-files"), ("evidence.custody_log", "Custody log", "bi-link-45deg")] %}
+<ul class="nav nav-tabs mb-4">
+  {% for endpoint, label, icon in tabs %}
+  <li class="nav-item">
+    <a class="nav-link {{ 'active' if request.endpoint == endpoint }}" href="{{ url_for(endpoint, case_id=case.id) }}"><i class="bi {{ icon }}"></i> {{ label }}</a>
+  </li>
+  {% endfor %}
+</ul>

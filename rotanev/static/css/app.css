@@ -20,3 +20,14 @@ body { background: #f4f6fa; }
 
 .table th { white-space: nowrap; font-size: .85rem; color: #5a6475; }
 .small-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: #6c757d; }
+
+.rt-dropzone {
+  border: 2px dashed #b8c2d3; border-radius: .75rem; padding: 2rem 1rem;
+  text-align: center; cursor: pointer; background: #fafbfd; transition: .15s;
+}
+.rt-dropzone:hover, .rt-dropzone.over, .rt-dropzone:focus { border-color: var(--rt-accent); background: #eef3fd; outline: none; }
+
+.kv th { width: 34%; font-weight: 500; color: #5a6475; font-size: .85rem; }
+.kv td { font-size: .9rem; word-break: break-word; }
+.custody-hash { font-size: .7rem; color: #8a93a3; }
+.note { border-left: 3px solid var(--rt-accent); background: #f8faff; }
