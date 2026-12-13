@@ -21,7 +21,8 @@ USER rotanev
 
 ENV ROTANEV_DATA_DIR=/data \
     FLASK_APP=rotanev \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
 VOLUME ["/data"]
 EXPOSE 8000
 
@@ -31,6 +32,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
 
 # gthread workers keep long multi-GB uploads from blocking other requests.
 # One worker process (with threads) keeps SQLite writes and the custody
-# hash chain strictly sequential.
+# hash chain strictly sequential. The control socket is not used, so it is
+# disabled (it would also need a writable home directory).
 CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "1", "--worker-class", "gthread", \
-     "--threads", "8", "--timeout", "120", "rotanev:create_app()"]
+     "--threads", "8", "--timeout", "120", "--no-control-socket", "rotanev:create_app()"]

@@ -9,6 +9,10 @@
   Threads keep a long upload from blocking everyone else.
 - Everything stateful is under `/data`, mounted as the `rotanev-data` volume.
 - Has a healthcheck that requests `/login` every 30 seconds.
+- Is hardened by the compose file: read-only root filesystem (only `/data`
+  and a small `/tmp` tmpfs are writable), all Linux capabilities dropped and
+  `no-new-privileges` set. If you run the image without compose, pass the same
+  options (`--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges`).
 
 ## First run
 
