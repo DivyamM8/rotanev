@@ -21,6 +21,15 @@ def create_app(data_dir: str | None = None, **overrides) -> Flask:
     login_manager.init_app(app)
     csrf.init_app(app)
 
+    from . import models  # noqa: F401  (register tables)
+    from .auth import bp as auth_bp
+    from .cases import bp as cases_bp
+    from .cli import register_cli
+
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(cases_bp)
+    register_cli(app)
+
     app.jinja_env.filters["dt"] = fmt_dt
     app.jinja_env.filters["size"] = human_size
 
@@ -32,3 +41,10 @@ def create_app(data_dir: str | None = None, **overrides) -> Flask:
         db.create_all()
 
     return app
+
+
+@login_manager.user_loader
+def load_user(user_id: str):
+    from .models import User
+
+    return db.session.get(User, int(user_id))
