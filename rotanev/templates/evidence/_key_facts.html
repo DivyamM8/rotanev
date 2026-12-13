@@ -1,14 +1,6 @@
 {% set kf = meta.get('key_facts', {}) %}
 <div class="card mb-4">
-  <div class="card-header d-flex justify-content-between align-items-center">
-    <span>Key facts</span>
-    {% if case.is_open %}
-    <form method="post" action="{{ url_for('evidence.reanalyze', evidence_id=item.id) }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-repeat"></i> Re-analyse</button>
-    </form>
-    {% endif %}
-  </div>
+  <div class="card-header">Key facts</div>
   <div class="card-body p-0">
     <table class="table kv mb-0">
       <tr><th>Device</th><td>{{ kf.device or '—' }}</td></tr>

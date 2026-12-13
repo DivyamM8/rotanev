@@ -104,7 +104,8 @@ def upload(case_id: int):
     if duplicate:
         warnings.append(f"Identical content already exists in this case as {duplicate.label}.")
     return jsonify(ok=True, id=item.id, label=item.label, sha256=item.sha256,
-                   url=url_for("evidence.detail", evidence_id=item.id), warnings=warnings)
+                   url=url_for("evidence.detail", evidence_id=item.id), warnings=warnings,
+                   flags={s: item.flag_count(s) for s in ("high", "warning")})
 
 
 @bp.route("/evidence/<int:evidence_id>")

@@ -126,6 +126,7 @@ class Evidence(db.Model):
 
     # Metadata extraction results (see services/metadata.py)
     metadata_json: Mapped[str | None] = mapped_column(Text)  # full tool output
+    flags_json: Mapped[str] = mapped_column(Text, default="[]")  # anomaly flags
     metadata_extracted_at: Mapped[datetime | None]
     # Key facts lifted out of the metadata for maps, timelines and reports
     device: Mapped[str | None] = mapped_column(String(200))
@@ -153,6 +154,13 @@ class Evidence(db.Model):
     @property
     def meta(self) -> dict:
         return json.loads(self.metadata_json) if self.metadata_json else {}
+
+    @property
+    def flags(self) -> list[dict]:
+        return json.loads(self.flags_json or "[]")
+
+    def flag_count(self, severity: str) -> int:
+        return sum(1 for f in self.flags if f["severity"] == severity)
 
     @property
     def has_gps(self) -> bool:

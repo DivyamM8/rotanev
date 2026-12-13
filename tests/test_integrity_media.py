@@ -79,7 +79,7 @@ def test_detail_page_renders_with_metadata(as_alice):
     case_id = create_case(as_alice)
     evidence_id = upload(as_alice, case_id, JPEG_BYTES).get_json()["id"]
     page = as_alice.get(f"/evidence/{evidence_id}")
-    assert page.status_code == 200 and b"Key facts" in page.data
+    assert page.status_code == 200 and b"Anomaly flags" in page.data
 
 
 # ------------------------------------------------- real media through ffprobe
@@ -107,6 +107,8 @@ def test_real_video_analysed(app, as_alice, tmp_path):
         assert item.captured_tz_known and item.captured_at_raw.startswith("2026-02-10T08:15:00")
         assert item.gps_lat == pytest.approx(19.076, abs=1e-4)
         assert item.gps_lon == pytest.approx(72.8777, abs=1e-4)
+        # ffmpeg writes "Lavf…" as the encoder: must be recognised as re-encoded
+        assert "REENCODED" in {f["code"] for f in item.flags}
 
 
 @needs_ffmpeg
@@ -136,11 +138,13 @@ def test_real_exiftool_photo_end_to_end(app, as_alice, tmp_path):
                     str(photo)], check=True)
     case_id = create_case(as_alice)
     body = upload(as_alice, case_id, photo.read_bytes(), filename="IMG_2001.jpg").get_json()
+    assert body["flags"]["warning"] >= 2
     with app.app_context():
         item = _evidence(app, body["id"])
         assert item.device == "Apple iPhone 15 Pro"
         assert (item.gps_lat, item.gps_lon) == (-33.8568, 151.2153)
         assert item.captured_tz_known and item.captured_at_raw == "2026:02:14 18:30:05"
+        assert {"EDITING_SOFTWARE", "MODIFIED_AFTER_CREATION"} <= {f["code"] for f in item.flags}
         assert not any(k.startswith("System:") for k in item.meta["exiftool"])
     page = as_alice.get(f"/evidence/{body['id']}").data
-    assert b"Adobe Photoshop 25.3" in page and b"IFD0" in page
+    assert b"Processed with Adobe Photoshop" in page and b"IFD0" in page

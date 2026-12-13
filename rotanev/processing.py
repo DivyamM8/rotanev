@@ -3,12 +3,13 @@ import json
 from datetime import UTC
 
 from flask import current_app
+from sqlalchemy import select
 
 from .extensions import db
 from .models import INTEGRITY_INTACT, INTEGRITY_MISMATCH, INTEGRITY_MISSING, Evidence
-from .services import custody, metadata, vault
+from .services import anomalies, custody, filetype, metadata, vault
 from .services.hashing import hash_file
-from .utils import utcnow
+from .utils import as_utc, utcnow
 
 
 def evidence_path(item: Evidence):
@@ -16,14 +17,26 @@ def evidence_path(item: Evidence):
 
 
 def analyze_evidence(item: Evidence, user) -> None:
-    """Extract metadata and derive key facts. Reads the vault file only;
-    the caller commits."""
+    """Extract metadata, derive key facts and run anomaly checks. Reads the
+    vault file only; the caller commits."""
     path = evidence_path(item)
+    ftype = filetype.sniff(path)
     result = metadata.extract(path, item.category, current_app.config)
     facts = metadata.summarize(result)
 
+    duplicate = db.session.scalar(
+        select(Evidence).where(Evidence.case_id == item.case_id, Evidence.sha256 == item.sha256,
+                               Evidence.id != item.id).order_by(Evidence.sequence)
+    )
+    flags = anomalies.analyze(
+        result=result, facts=facts, filename=item.original_filename, ftype=ftype,
+        acquired_at=as_utc(item.acquired_at), client_mtime=as_utc(item.client_last_modified),
+        duplicate_of=duplicate.label if duplicate else None,
+    )
+
     result["key_facts"] = facts.as_dict()
     item.metadata_json = json.dumps(result, ensure_ascii=False, default=str)
+    item.flags_json = json.dumps(flags, ensure_ascii=False)
     item.metadata_extracted_at = utcnow()
     item.device = facts.device
     # timezone-aware values are stored in UTC; naive ones exactly as embedded
@@ -35,6 +48,7 @@ def analyze_evidence(item: Evidence, user) -> None:
 
     custody.log_event("METADATA_EXTRACTED", user=user, evidence=item, details={
         "tools": {k: v for k, v in result["tools"].items() if v},
+        "flags": {sev: sum(1 for f in flags if f["severity"] == sev) for sev in ("high", "warning", "info")},
         "errors": result["errors"],
     })
 

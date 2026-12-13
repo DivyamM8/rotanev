@@ -1,0 +1,30 @@
+{% set sev_style = {"high": ("danger", "bi-exclamation-octagon-fill"), "warning": ("warning", "bi-exclamation-triangle-fill"), "info": ("info", "bi-info-circle-fill")} %}
+<div class="card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>Anomaly flags</span>
+    {% if case.is_open %}
+    <form method="post" action="{{ url_for('evidence.reanalyze', evidence_id=item.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-repeat"></i> Re-analyse</button>
+    </form>
+    {% endif %}
+  </div>
+  <div class="card-body">
+    {% for f in item.flags %}
+      {% set style = sev_style[f.severity] %}
+      <div class="d-flex gap-2 mb-3">
+        <i class="bi {{ style[1] }} text-{{ style[0] }} fs-5"></i>
+        <div>
+          <div class="fw-semibold">{{ f.title }} <span class="badge text-bg-{{ style[0] }} text-uppercase" style="font-size: .65rem">{{ f.severity }}</span></div>
+          <div class="small">{{ f.detail }}</div>
+        </div>
+      </div>
+    {% else %}
+      <div class="text-success"><i class="bi bi-check-circle"></i> No anomalies detected by the automatic checks.</div>
+    {% endfor %}
+    <div class="small text-body-secondary border-top pt-2 mt-2">
+      Flags are leads, not conclusions: each may have an innocent explanation. Record your assessment as a note.
+      {% if item.metadata_extracted_at %}Last analysed {{ item.metadata_extracted_at|dt }}.{% endif %}
+    </div>
+  </div>
+</div>

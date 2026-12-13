@@ -8,7 +8,7 @@
     {% if case.evidence %}
     <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
-      <thead><tr><th>Item</th><th>Original filename</th><th>Detected type</th><th>Size</th><th>SHA-256</th><th>Integrity</th><th>Acquired</th></tr></thead>
+      <thead><tr><th>Item</th><th>Original filename</th><th>Detected type</th><th>Size</th><th>SHA-256</th><th>Integrity</th><th>Flags</th><th>Acquired</th></tr></thead>
       <tbody>
       {% for e in case.evidence %}
         <tr>
@@ -19,6 +19,12 @@
           <td class="small text-nowrap">{{ e.size_bytes|size }}</td>
           <td class="hash" title="{{ e.sha256 }}">{{ e.sha256[:16] }}…</td>
           <td>{% include "evidence/_integrity_badge.html" %}</td>
+          <td class="text-nowrap">
+            {% set hi = e.flag_count('high') %}{% set wa = e.flag_count('warning') %}
+            {% if hi %}<span class="badge text-bg-danger" title="High-severity flags">{{ hi }}</span>{% endif %}
+            {% if wa %}<span class="badge text-bg-warning" title="Warnings">{{ wa }}</span>{% endif %}
+            {% if not hi and not wa %}<span class="text-body-secondary small">—</span>{% endif %}
+          </td>
           <td class="small text-nowrap">{{ e.acquired_at|dt }}</td>
         </tr>
       {% endfor %}
