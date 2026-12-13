@@ -130,6 +130,19 @@ On Debian/Ubuntu the tools are `libimage-exiftool-perl` and `ffmpeg`; on Fedora
 - `flask verify-all`: re-hash every stored file. Exits with status 1 if
   anything fails, so it can be run from cron.
 
+## Database migrations
+
+The schema is versioned with Alembic (Flask-Migrate); the scripts live in
+`rotanev/migrations`. The app upgrades the database to the latest revision when
+it starts, and databases created before migrations existed are adopted as they
+are. After changing a model:
+
+```bash
+flask db migrate -m "describe the change"   # then review the generated script
+```
+
+A test compares the models with the migrations, so a forgotten migration fails CI.
+
 ## Tests
 
 ```bash

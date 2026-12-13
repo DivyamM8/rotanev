@@ -6,7 +6,8 @@ star catalogue: read it backwards and you get "Venator".
 from flask import Flask, render_template
 
 from .config import Config
-from .extensions import csrf, db, login_manager
+from .dbsetup import MIGRATIONS_DIR, upgrade_database
+from .extensions import csrf, db, login_manager, migrate
 from .utils import fmt_detail, fmt_dt, human_size
 
 __version__ = "0.1.0"
@@ -18,6 +19,7 @@ def create_app(data_dir: str | None = None, **overrides) -> Flask:
     app.config.update(overrides)
 
     db.init_app(app)
+    migrate.init_app(app, db, directory=MIGRATIONS_DIR)
     login_manager.init_app(app)
     csrf.init_app(app)
 
@@ -52,8 +54,7 @@ def create_app(data_dir: str | None = None, **overrides) -> Flask:
     def not_found(_e):
         return render_template("errors/404.html"), 404
 
-    with app.app_context():
-        db.create_all()
+    upgrade_database(app)
 
     return app
 
