@@ -1,11 +1,11 @@
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import select
 
 from .access import get_case_or_403, require_open
 from .extensions import db
 from .models import CASE_CLOSED, CASE_OPEN, ROLE_INVESTIGATOR, Case, User
-from .services import custody
+from .services import custody, metadata
 
 bp = Blueprint("cases", __name__)
 
@@ -52,7 +52,8 @@ def view_case(case_id: int):
     investigators = db.session.scalars(
         select(User).where(User.role == ROLE_INVESTIGATOR, User.active).order_by(User.full_name)
     ).all()
-    return render_template("cases/view.html", case=case, all_investigators=investigators)
+    return render_template("cases/view.html", case=case, all_investigators=investigators,
+                           tools=metadata.tool_status(current_app.config))
 
 
 @bp.route("/cases/<int:case_id>/edit", methods=["POST"])

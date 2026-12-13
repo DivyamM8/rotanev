@@ -9,6 +9,12 @@
     <span class="small text-body-secondary ms-2">Opened {{ case.created_at|dt }} by {{ case.created_by.full_name }}</span>
   </div>
   <div class="d-flex gap-2">
+    {% if case.evidence %}
+    <form method="post" action="{{ url_for('evidence.verify_case', case_id=case.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary"><i class="bi bi-shield-check"></i> Verify all</button>
+    </form>
+    {% endif %}
     {% if case.is_open %}
       <form method="post" action="{{ url_for('cases.set_status', case_id=case.id) }}"
             onsubmit="return confirm('Close this case? It becomes read-only.');">
@@ -27,6 +33,9 @@
 </div>
 
 {% include "cases/_tabs.html" %}
+{% if not tools.exiftool %}
+<div class="alert alert-warning small"><i class="bi bi-exclamation-triangle"></i> <strong>ExifTool is not installed.</strong> Hashing and custody work normally, but embedded metadata (EXIF, GPS, document properties) cannot be extracted. Install it and use "Re-analyse" on existing items.</div>
+{% endif %}
 {% block case_body %}
 <div class="row g-4">
   <div class="col-lg-8">

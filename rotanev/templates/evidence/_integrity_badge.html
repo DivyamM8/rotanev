@@ -1,0 +1,7 @@
+{% if e.integrity_status == "intact" %}
+  <span class="badge text-bg-success" title="Last verified: {{ (e.last_verified_at or e.acquired_at)|dt }}"><i class="bi bi-shield-check"></i> intact</span>
+{% elif e.integrity_status == "mismatch" %}
+  <span class="badge text-bg-danger"><i class="bi bi-shield-exclamation"></i> HASH MISMATCH</span>
+{% else %}
+  <span class="badge text-bg-danger"><i class="bi bi-question-octagon"></i> FILE MISSING</span>
+{% endif %}

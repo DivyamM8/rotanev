@@ -89,6 +89,12 @@ class Case(db.Model):
         return f"<Case {self.case_number}>"
 
 
+# Integrity states of an evidence item
+INTEGRITY_INTACT = "intact"  # hash matched at intake / last verification
+INTEGRITY_MISMATCH = "mismatch"  # file content changed since intake
+INTEGRITY_MISSING = "missing"  # file no longer present in the vault
+
+
 class Evidence(db.Model):
     __tablename__ = "evidence"
     __table_args__ = (UniqueConstraint("case_id", "sequence"),)
@@ -115,6 +121,21 @@ class Evidence(db.Model):
     acquired_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     acquired_at: Mapped[datetime] = mapped_column(default=utcnow)
 
+    integrity_status: Mapped[str] = mapped_column(String(16), default=INTEGRITY_INTACT)
+    last_verified_at: Mapped[datetime | None]
+
+    # Metadata extraction results (see services/metadata.py)
+    metadata_json: Mapped[str | None] = mapped_column(Text)  # full tool output
+    metadata_extracted_at: Mapped[datetime | None]
+    # Key facts lifted out of the metadata for maps, timelines and reports
+    device: Mapped[str | None] = mapped_column(String(200))
+    captured_at: Mapped[datetime | None]  # best embedded creation time
+    captured_at_raw: Mapped[str | None] = mapped_column(String(64))  # exactly as embedded
+    captured_tz_known: Mapped[bool] = mapped_column(default=False)
+    gps_lat: Mapped[float | None]
+    gps_lon: Mapped[float | None]
+    gps_alt: Mapped[float | None]
+
     case: Mapped[Case] = relationship(back_populates="evidence")
     acquired_by: Mapped[User] = relationship()
     notes: Mapped[list["EvidenceNote"]] = relationship(
@@ -128,6 +149,14 @@ class Evidence(db.Model):
     @property
     def tag_list(self) -> list[str]:
         return [t for t in self.tags.split(",") if t]
+
+    @property
+    def meta(self) -> dict:
+        return json.loads(self.metadata_json) if self.metadata_json else {}
+
+    @property
+    def has_gps(self) -> bool:
+        return self.gps_lat is not None and self.gps_lon is not None
 
     @property
     def transfer_verified(self) -> bool | None:

@@ -1,0 +1,69 @@
+<div class="card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>Full metadata</span>
+    <span class="small text-body-secondary fw-normal">
+      {% for name, ver in meta.get('tools', {}).items() %}{% if ver %}{{ name }} {{ ver }}{% if not loop.last %} · {% endif %}{% endif %}{% endfor %}
+    </span>
+  </div>
+  <div class="card-body">
+    <input class="form-control form-control-sm mb-3" id="meta-filter" placeholder="Filter tags… (e.g. date, gps, software)">
+    {% if exif_groups %}
+      <div class="accordion" id="meta-acc">
+      {% for group, tags in exif_groups.items() %}
+        <div class="accordion-item meta-group">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed py-2" type="button" data-bs-toggle="collapse" data-bs-target="#g{{ loop.index }}">
+              {{ group }} <span class="badge text-bg-light ms-2">{{ tags|length }}</span>
+            </button>
+          </h2>
+          <div id="g{{ loop.index }}" class="accordion-collapse collapse">
+            <table class="table table-sm kv mb-0">
+              {% for tag, value in tags.items() %}
+              <tr class="meta-row"><th class="mono">{{ tag }}</th><td class="mono small">{{ value|join(', ') if value is iterable and value is not string else value }}</td></tr>
+              {% endfor %}
+            </table>
+          </div>
+        </div>
+      {% endfor %}
+      </div>
+    {% elif meta.get('tools', {}).get('exiftool') %}
+      <p class="text-body-secondary small">ExifTool found no embedded metadata.</p>
+    {% endif %}
+
+    {% if meta.get('ffprobe') %}
+      <h3 class="h6 mt-4">Media streams (ffprobe)</h3>
+      <table class="table table-sm kv">
+        {% for k, v in meta.ffprobe.format.items() if k != 'tags' %}
+          <tr class="meta-row"><th class="mono">format.{{ k }}</th><td class="mono small">{{ v }}</td></tr>
+        {% endfor %}
+        {% for k, v in meta.ffprobe.format.get('tags', {}).items() %}
+          <tr class="meta-row"><th class="mono">format.tags.{{ k }}</th><td class="mono small">{{ v }}</td></tr>
+        {% endfor %}
+        {% for s in meta.ffprobe.streams %}
+          {% for k, v in s.items() if k != 'tags' %}
+            <tr class="meta-row"><th class="mono">stream{{ s.index }}.{{ k }}</th><td class="mono small">{{ v }}</td></tr>
+          {% endfor %}
+          {% for k, v in s.get('tags', {}).items() %}
+            <tr class="meta-row"><th class="mono">stream{{ s.index }}.tags.{{ k }}</th><td class="mono small">{{ v }}</td></tr>
+          {% endfor %}
+        {% endfor %}
+      </table>
+    {% endif %}
+
+    {% for err in meta.get('errors', []) %}
+      <div class="small text-warning-emphasis"><i class="bi bi-exclamation-triangle"></i> {{ err }}</div>
+    {% endfor %}
+    <p class="small text-body-secondary mt-2 mb-0">Storage-related fields (vault file name, permissions, access times) are omitted because they describe Rotanev's copy, not the evidence.</p>
+  </div>
+</div>
+<script>
+document.getElementById("meta-filter").addEventListener("input", (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll(".meta-row").forEach((r) => (r.hidden = q && !r.textContent.toLowerCase().includes(q)));
+  document.querySelectorAll(".meta-group").forEach((g) => {
+    const any = [...g.querySelectorAll(".meta-row")].some((r) => !r.hidden);
+    g.hidden = q && !any;
+    g.querySelector(".accordion-collapse").classList.toggle("show", !!q && any);
+  });
+});
+</script>

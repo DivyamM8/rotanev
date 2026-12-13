@@ -4,7 +4,7 @@ import click
 from sqlalchemy import select
 
 from .extensions import db
-from .models import ROLE_ADMIN, User
+from .models import INTEGRITY_INTACT, ROLE_ADMIN, Evidence, User
 
 
 def register_cli(app):
@@ -26,3 +26,23 @@ def register_cli(app):
         db.session.add(user)
         db.session.commit()
         click.echo(f"Administrator '{username}' created.")
+
+    @app.cli.command("verify-all")
+    def verify_all():
+        """Re-hash every evidence file (for scheduled integrity sweeps, e.g. cron).
+
+        Exits with status 1 if any item fails, so schedulers can alert on it.
+        """
+        from .processing import verify_integrity
+
+        items = db.session.scalars(select(Evidence).order_by(Evidence.case_id, Evidence.sequence)).all()
+        failures = 0
+        for item in items:
+            status = verify_integrity(item, None)
+            db.session.commit()
+            ok = status == INTEGRITY_INTACT
+            failures += not ok
+            click.echo(f"{'OK  ' if ok else 'FAIL'} {item.case.case_number} {item.label} {status:9} {item.original_filename}")
+        click.echo(f"{len(items)} items checked, {failures} failed.")
+        if failures:
+            raise SystemExit(1)

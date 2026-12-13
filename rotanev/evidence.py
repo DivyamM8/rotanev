@@ -8,8 +8,9 @@ from sqlalchemy import func, select
 
 from .access import get_case_or_403, require_open
 from .extensions import db
-from .models import CustodyEvent, Evidence, EvidenceNote
-from .services import custody, filetype, vault
+from .models import INTEGRITY_INTACT, CustodyEvent, Evidence, EvidenceNote
+from .processing import analyze_evidence, verify_integrity
+from .services import custody, filetype, metadata, vault
 
 bp = Blueprint("evidence", __name__)
 
@@ -94,6 +95,7 @@ def upload(case_id: int):
     if duplicate:
         details["duplicate_of"] = duplicate.label
     custody.log_event("EVIDENCE_ACQUIRED", user=current_user, evidence=item, details=details)
+    analyze_evidence(item, current_user)
     db.session.commit()
 
     warnings = []
@@ -113,7 +115,46 @@ def detail(evidence_id: int):
         select(CustodyEvent).where(CustodyEvent.evidence_id == item.id).order_by(CustodyEvent.id)
     ).all()
     return render_template("evidence/detail.html", item=item, case=item.case, events=events,
-                           can_view_inline=item.mime_type in INLINE_SAFE_MIMES)
+                           can_view_inline=item.mime_type in INLINE_SAFE_MIMES,
+                           meta=item.meta, exif_groups=metadata.grouped(item.meta.get("exiftool")))
+
+
+@bp.route("/evidence/<int:evidence_id>/verify", methods=["POST"])
+@login_required
+def verify(evidence_id: int):
+    """Integrity checks are read-only, so they are allowed on closed cases too."""
+    item = get_evidence_or_403(evidence_id)
+    status = verify_integrity(item, current_user)
+    db.session.commit()
+    if status == INTEGRITY_INTACT:
+        flash(f"{item.label}: integrity verified, SHA-256 matches the intake hash.", "success")
+    else:
+        flash(f"{item.label}: INTEGRITY FAILURE ({status}). The stored file no longer matches its intake hash.", "danger")
+    return redirect(request.referrer or url_for("evidence.detail", evidence_id=item.id))
+
+
+@bp.route("/cases/<int:case_id>/verify", methods=["POST"])
+@login_required
+def verify_case(case_id: int):
+    case = get_case_or_403(case_id)
+    failed = [item.label for item in case.evidence if verify_integrity(item, current_user) != INTEGRITY_INTACT]
+    db.session.commit()
+    if failed:
+        flash(f"INTEGRITY FAILURE for {', '.join(failed)}. All other items verified.", "danger")
+    else:
+        flash(f"All {len(case.evidence)} evidence items verified: hashes match intake.", "success")
+    return redirect(url_for("cases.view_case", case_id=case.id))
+
+
+@bp.route("/evidence/<int:evidence_id>/reanalyze", methods=["POST"])
+@login_required
+def reanalyze(evidence_id: int):
+    item = get_evidence_or_403(evidence_id)
+    require_open(item.case)
+    analyze_evidence(item, current_user)
+    db.session.commit()
+    flash("Metadata re-extracted and anomaly checks re-run.", "success")
+    return redirect(url_for("evidence.detail", evidence_id=item.id))
 
 
 def _send_original(item: Evidence, *, inline: bool):

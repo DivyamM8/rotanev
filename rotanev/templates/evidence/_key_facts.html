@@ -1,0 +1,40 @@
+{% set kf = meta.get('key_facts', {}) %}
+<div class="card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>Key facts</span>
+    {% if case.is_open %}
+    <form method="post" action="{{ url_for('evidence.reanalyze', evidence_id=item.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-repeat"></i> Re-analyse</button>
+    </form>
+    {% endif %}
+  </div>
+  <div class="card-body p-0">
+    <table class="table kv mb-0">
+      <tr><th>Device</th><td>{{ kf.device or '—' }}</td></tr>
+      <tr><th>Created / captured</th><td>
+        {% if kf.captured_raw %}
+          <span class="mono">{{ kf.captured_raw }}</span>
+          {% if not kf.captured_tz_known %}<span class="badge text-bg-light border" title="EXIF stores device-local time without a timezone">timezone unknown</span>{% endif %}
+          <div class="small text-body-secondary">from {{ kf.captured_source }}</div>
+        {% else %}—{% endif %}
+      </td></tr>
+      <tr><th>GPS position</th><td>
+        {% if item.has_gps %}
+          <span class="mono">{{ '%.6f'|format(item.gps_lat) }}, {{ '%.6f'|format(item.gps_lon) }}</span>
+          {% if item.gps_alt is not none %}<span class="small text-body-secondary">alt {{ item.gps_alt }} m</span>{% endif %}
+          <a class="small ms-1" href="https://www.openstreetmap.org/?mlat={{ item.gps_lat }}&mlon={{ item.gps_lon }}#map=16/{{ item.gps_lat }}/{{ item.gps_lon }}" target="_blank" rel="noopener noreferrer">OpenStreetMap <i class="bi bi-box-arrow-up-right"></i></a>
+        {% else %}—{% endif %}
+      </td></tr>
+      <tr><th>Software</th><td>{{ kf.software|join(' · ') if kf.software else '—' }}</td></tr>
+      {% if kf.author or kf.last_modified_by %}
+      <tr><th>Author</th><td>{{ kf.author or '—' }}{% if kf.last_modified_by %} <span class="small text-body-secondary">· last modified by</span> {{ kf.last_modified_by }}{% endif %}</td></tr>
+      {% endif %}
+      {% if kf.title %}<tr><th>Title</th><td>{{ kf.title }}</td></tr>{% endif %}
+      {% if kf.dimensions %}<tr><th>Dimensions</th><td>{{ kf.dimensions }}</td></tr>{% endif %}
+      {% if kf.duration_seconds %}<tr><th>Duration</th><td>{{ '%.2f'|format(kf.duration_seconds) }} s</td></tr>{% endif %}
+      {% if kf.codecs %}<tr><th>Streams</th><td>{{ kf.codecs|join('<br>'|safe) }}</td></tr>{% endif %}
+      {% if kf.page_count %}<tr><th>Pages</th><td>{{ kf.page_count }}</td></tr>{% endif %}
+    </table>
+  </div>
+</div>

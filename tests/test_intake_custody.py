@@ -95,8 +95,8 @@ def test_case_log_chain_valid_then_tamper_detected(app, as_alice):
 
     with app.app_context():
         report = custody.verify_chain(case_id)
-        # opened, acquired, note, tags
-        assert report.valid and report.event_count == 4
+        # opened, acquired, metadata extracted, note, tags
+        assert report.valid and report.event_count == 5
         assert db.session.get(Evidence, evidence_id).tags == "cctv,key item"
 
         # Someone edits the database directly to hide who exported evidence

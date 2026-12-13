@@ -1,14 +1,20 @@
 {% extends "base.html" %}
 {% block title %}{{ case.case_number }} / {{ item.label }}{% endblock %}
 {% block content %}
+{% set e = item %}
 <nav class="small mb-2"><a href="{{ url_for('cases.view_case', case_id=case.id) }}"><i class="bi bi-arrow-left"></i> {{ case.case_number }} · {{ case.title }}</a></nav>
 <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
   <div>
     <div class="small-label">Evidence item</div>
     <h1 class="h4 mb-1"><span class="mono">{{ item.label }}</span> · <span class="text-break">{{ item.original_filename }}</span></h1>
+    {% include "evidence/_integrity_badge.html" %}
     {% for t in item.tag_list %}<span class="badge rounded-pill text-bg-light border">{{ t }}</span>{% endfor %}
   </div>
   <div class="d-flex gap-2">
+    <form method="post" action="{{ url_for('evidence.verify', evidence_id=item.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary"><i class="bi bi-shield-check"></i> Verify integrity</button>
+    </form>
     {% if can_view_inline %}
       <a class="btn btn-outline-secondary" href="{{ url_for('evidence.view_inline', evidence_id=item.id) }}" target="_blank" rel="noopener"><i class="bi bi-eye"></i> View</a>
     {% endif %}
@@ -34,10 +40,13 @@
           </td></tr>
           <tr><th>Acquired</th><td>{{ item.acquired_at|dt }} by {{ item.acquired_by.full_name }}</td></tr>
           <tr><th>File last modified <span class="small text-body-secondary">(reported by the investigator's computer)</span></th><td>{{ item.client_last_modified|dt }}</td></tr>
+          <tr><th>Last integrity check</th><td>{{ item.last_verified_at|dt if item.last_verified_at else 'At intake only' }}</td></tr>
           <tr><th>Source</th><td style="white-space: pre-wrap">{{ item.source or '—' }}</td></tr>
         </table>
       </div>
     </div>
+    {% include "evidence/_key_facts.html" %}
+    {% include "evidence/_metadata.html" %}
   </div>
 
   <div class="col-lg-5">
