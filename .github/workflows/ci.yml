@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      # Same tools the container ships, so the ExifTool/ffprobe tests run
+      # instead of being skipped.
+      - name: Install system tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libimage-exiftool-perl ffmpeg fonts-dejavu-core fonts-noto-core
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: pytest -q -rs
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t rotanev:ci .
+
+      - name: Start container and wait for healthcheck
+        run: |
+          docker run -d --name rotanev -p 127.0.0.1:8000:8000 rotanev:ci
+          for i in $(seq 1 30); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' rotanev)
+            echo "health: $status"
+            [ "$status" = healthy ] && break
+            sleep 3
+          done
+          [ "$status" = healthy ] || { docker logs rotanev; exit 1; }
+
+      - name: Check it runs unprivileged
+        run: test "$(docker exec rotanev id -u)" = 1000
