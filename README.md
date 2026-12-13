@@ -122,3 +122,7 @@ rotanev/
   static/       CSS/JS, vendored Bootstrap and Leaflet
 tests/
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).
