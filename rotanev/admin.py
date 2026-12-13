@@ -6,6 +6,7 @@ from .access import admin_required
 from .auth import MIN_PASSWORD_LENGTH
 from .extensions import db
 from .models import ROLES, User
+from .services import custody
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -41,6 +42,9 @@ def create_user():
         user = User(username=username, full_name=full_name, role=role)
         user.set_password(password)
         db.session.add(user)
+        db.session.flush()
+        custody.log_event("USER_CREATED", user=current_user,
+                          details={"username": username, "role": role})
         db.session.commit()
         flash(f"User '{username}' created.", "success")
     return redirect(url_for("admin.users"))
@@ -56,6 +60,8 @@ def toggle_user(user_id: int):
         # Users are disabled, never deleted: custody records must keep
         # pointing at the real person who performed each action.
         user.active = not user.active
+        custody.log_event("USER_ENABLED" if user.active else "USER_DISABLED", user=current_user,
+                          details={"username": user.username})
         db.session.commit()
         flash(f"User '{user.username}' {'enabled' if user.active else 'disabled'}.", "success")
     return redirect(url_for("admin.users"))
@@ -70,6 +76,7 @@ def reset_password(user_id: int):
         flash(f"Password must be at least {MIN_PASSWORD_LENGTH} characters.", "danger")
     else:
         user.set_password(password)
+        custody.log_event("PASSWORD_RESET", user=current_user, details={"username": user.username})
         db.session.commit()
         flash(f"Password reset for '{user.username}'.", "success")
     return redirect(url_for("admin.users"))

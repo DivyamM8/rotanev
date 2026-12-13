@@ -5,6 +5,7 @@ from sqlalchemy import select
 from .access import get_case_or_403, require_open
 from .extensions import db
 from .models import CASE_CLOSED, CASE_OPEN, ROLE_INVESTIGATOR, Case, User
+from .services import custody
 
 bp = Blueprint("cases", __name__)
 
@@ -36,6 +37,8 @@ def new_case():
             case = Case(**form, created_by=current_user)
             case.investigators.append(current_user)
             db.session.add(case)
+            db.session.flush()
+            custody.log_event("CASE_OPENED", user=current_user, case=case, details=form)
             db.session.commit()
             flash(f"Case {case.case_number} opened.", "success")
             return redirect(url_for("cases.view_case", case_id=case.id))
@@ -62,8 +65,15 @@ def edit_case(case_id: int):
         flash("Title is required.", "danger")
     else:
         description = request.form.get("description", "").strip()
-        case.title, case.description = title, description
-        db.session.commit()
+        changes = {}
+        if title != case.title:
+            changes["title"] = {"from": case.title, "to": title}
+        if description != case.description:
+            changes["description"] = {"from": case.description, "to": description}
+        if changes:
+            case.title, case.description = title, description
+            custody.log_event("CASE_UPDATED", user=current_user, case=case, details=changes)
+            db.session.commit()
         flash("Case details updated.", "success")
     return redirect(url_for("cases.view_case", case_id=case.id))
 
@@ -77,7 +87,12 @@ def assign(case_id: int):
     selected = {int(x) for x in request.form.getlist("investigators")}
     users = db.session.scalars(select(User).where(User.id.in_(selected))).all() if selected else []
     # Admins never need an assignment to see a case; keep only investigators.
+    before = sorted(u.username for u in case.investigators)
     case.investigators = [u for u in users if not u.is_admin]
+    after = sorted(u.username for u in case.investigators)
+    if before != after:
+        custody.log_event("ASSIGNMENT_CHANGED", user=current_user, case=case,
+                          details={"from": before, "to": after})
     db.session.commit()
     flash("Case assignments updated.", "success")
     return redirect(url_for("cases.view_case", case_id=case.id))
@@ -94,6 +109,8 @@ def set_status(case_id: int):
         abort(403)  # only an admin may reopen a frozen case
     if case.status != target:
         case.status = target
+        custody.log_event("CASE_REOPENED" if target == CASE_OPEN else "CASE_CLOSED",
+                          user=current_user, case=case)
         db.session.commit()
     flash(f"Case {case.case_number} {'reopened' if target == CASE_OPEN else 'closed'}.", "success")
     return redirect(url_for("cases.view_case", case_id=case.id))

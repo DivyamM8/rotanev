@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from .extensions import db
 from .models import User
+from .services import custody
 
 bp = Blueprint("auth", __name__)
 
@@ -32,8 +33,12 @@ def login():
                 flash("This account is disabled. Contact an administrator.", "danger")
             else:
                 login_user(user)
+                custody.log_event("LOGIN", user=user)
+                db.session.commit()
                 return redirect(_safe_next(request.args.get("next")))
         else:
+            custody.log_event("LOGIN_FAILED", actor="unknown", details={"username": username[:64]})
+            db.session.commit()
             flash("Invalid username or password.", "danger")
     return render_template("auth/login.html")
 
@@ -41,6 +46,8 @@ def login():
 @bp.route("/logout", methods=["POST"])
 @login_required
 def logout():
+    custody.log_event("LOGOUT", user=current_user)
+    db.session.commit()
     logout_user()
     flash("Signed out.", "info")
     return redirect(url_for("auth.login"))
@@ -61,6 +68,7 @@ def change_password():
             flash("New passwords do not match.", "danger")
         else:
             current_user.set_password(new)
+            custody.log_event("PASSWORD_CHANGED", user=current_user)
             db.session.commit()
             flash("Password changed.", "success")
             return redirect(url_for("cases.dashboard"))
