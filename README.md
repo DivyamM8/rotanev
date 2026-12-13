@@ -113,8 +113,9 @@ pytest
 
 ```
 rotanev/
-  services/     forensic logic with no Flask dependency
-                (hashing, vault, custody, filetype, metadata, anomalies, timeline, report)
+  services/     forensic logic, kept out of the blueprints
+                (hashing, vault, filetype, metadata, anomalies, timeline, report are
+                plain Python; custody also uses the database session and request)
   *.py          blueprints: auth, admin, cases, evidence, reports
   templates/    Jinja templates
   static/       CSS/JS, vendored Bootstrap and Leaflet
