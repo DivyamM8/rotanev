@@ -1,8 +1,10 @@
 import re
 import time
+from datetime import timedelta
 
 import pytest
 
+from rotanev import create_app
 from rotanev.extensions import db
 from rotanev.models import User
 from rotanev.security import password_problem
@@ -104,6 +106,33 @@ def test_address_is_throttled(tmp_path):
         _fail(client, name)
     resp = client.post("/login", data={"username": "alice", "password": PASSWORD})
     assert resp.status_code == 429
+
+
+def test_throttle_survives_a_restart(tmp_path):
+    app = make_app(tmp_path / "d", LOGIN_THROTTLE_LIMIT=3)
+    for name in ("x1", "x2", "x3"):
+        _fail(app.test_client(), name)
+    restarted = create_app(data_dir=tmp_path / "d", TESTING=True, WTF_CSRF_ENABLED=False,
+                           LOGIN_THROTTLE_LIMIT=3)
+    resp = restarted.test_client().post("/login", data={"username": "alice", "password": PASSWORD})
+    assert resp.status_code == 429
+
+
+def test_throttle_is_per_address_and_window(tmp_path):
+    app = make_app(tmp_path / "d", LOGIN_THROTTLE_LIMIT=2)
+    client = app.test_client()
+    for name in ("x1", "x2"):
+        _fail(client, name)
+    assert client.post("/login", data={"username": "alice", "password": PASSWORD}).status_code == 429
+    other = client.post("/login", data={"username": "alice", "password": PASSWORD},
+                        environ_overrides={"REMOTE_ADDR": "198.51.100.7"})
+    assert other.status_code == 302  # a different address is not affected
+    with app.app_context():  # once the failures are older than the window, the address may try again
+        for event in custody.chain_events(None):
+            if event.action == "LOGIN_FAILED":
+                event.timestamp = event.timestamp - timedelta(seconds=app.config["LOGIN_THROTTLE_WINDOW"] + 1)
+        db.session.commit()
+    assert client.post("/login", data={"username": "bob", "password": PASSWORD}).status_code == 302
 
 
 # ------------------------------------------------------------ sessions

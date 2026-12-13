@@ -44,8 +44,7 @@ def login():
     if request.method == "POST":
         cfg = current_app.config
         throttle = current_app.extensions["login_throttle"]
-        client = request.remote_addr or "unknown"
-        if throttle.blocked(client):
+        if throttle.blocked(request.remote_addr):
             flash("Too many failed sign-in attempts from this address. Try again later.", "danger")
             return render_template("auth/login.html"), 429
 
@@ -72,7 +71,6 @@ def login():
             db.session.commit()
             return redirect(_safe_next(request.args.get("next")))
         else:
-            throttle.record_failure(client)
             reason = "unknown user" if user is None else ("account locked" if user.is_locked(now) else "wrong password")
             custody.log_event("LOGIN_FAILED", actor="unknown", details={"username": username, "reason": reason})
             if user is not None and reason == "wrong password":

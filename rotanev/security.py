@@ -9,13 +9,17 @@
 """
 import hashlib
 import secrets
-import threading
 import time
-from collections import deque
+from datetime import timedelta
 
 from flask import Flask, flash, g, redirect, request, session, url_for
 from flask_login import current_user, logout_user
+from sqlalchemy import func, select
 from werkzeug.security import generate_password_hash
+
+from .extensions import db
+from .models import CustodyEvent
+from .utils import utcnow
 
 # Endpoints whose body is streamed evidence and must not hit the request cap.
 STREAMED_ENDPOINTS = {"evidence.upload"}
@@ -62,39 +66,27 @@ def dummy_password_check(password: str) -> None:
 
 
 class LoginThrottle:
-    """Counts failed sign-ins per client address in a sliding window.
+    """Refuses sign-ins from a client address with too many recent failures.
 
-    Kept in memory: Rotanev runs as a single process, and a restart only
-    resets the counters (per-account lockout is stored in the database).
+    The count comes from the LOGIN_FAILED events of the system custody chain,
+    which record the client address. So the throttle needs no storage of its
+    own, survives restarts, and enforces exactly what the audit log shows.
     """
 
     def __init__(self, limit: int, window_seconds: int):
         self.limit = limit
         self.window = window_seconds
-        self._hits: dict[str, deque] = {}
-        self._lock = threading.Lock()
 
-    def _recent(self, key: str, now: float) -> deque:
-        hits = self._hits.setdefault(key, deque())
-        while hits and hits[0] <= now - self.window:
-            hits.popleft()
-        return hits
+    def failures(self, address: str | None) -> int:
+        since = (utcnow() - timedelta(seconds=self.window)).replace(tzinfo=None)
+        addr = CustodyEvent.ip_address.is_(None) if address is None else CustodyEvent.ip_address == address
+        return db.session.scalar(
+            select(func.count()).select_from(CustodyEvent).where(
+                CustodyEvent.action == "LOGIN_FAILED", CustodyEvent.case_id.is_(None), addr,
+                CustodyEvent.timestamp >= since))
 
-    def blocked(self, key: str) -> bool:
-        with self._lock:
-            return len(self._recent(key, time.monotonic())) >= self.limit
-
-    def record_failure(self, key: str) -> None:
-        now = time.monotonic()
-        with self._lock:
-            self._recent(key, now).append(now)
-            if len(self._hits) > 10_000:  # forget idle addresses
-                for k in [k for k, v in self._hits.items() if not v]:
-                    del self._hits[k]
-
-    def reset(self) -> None:
-        with self._lock:
-            self._hits.clear()
+    def blocked(self, address: str | None) -> bool:
+        return self.failures(address) >= self.limit
 
 
 def _csp(nonce: str) -> str:

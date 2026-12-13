@@ -4,7 +4,7 @@ import secrets
 from datetime import datetime
 
 from flask_login import UserMixin
-from sqlalchemy import Column, ForeignKey, String, Table, Text, UniqueConstraint
+from sqlalchemy import Column, ForeignKey, Index, String, Table, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -214,6 +214,8 @@ class CustodyEvent(db.Model):
     """One link in a hash-chained custody log (see services/custody.py)."""
 
     __tablename__ = "custody_events"
+    # the sign-in throttle counts recent LOGIN_FAILED events per address
+    __table_args__ = (Index("ix_custody_events_action_ip_time", "action", "ip_address", "timestamp"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     case_id: Mapped[int | None] = mapped_column(ForeignKey("cases.id"), index=True)

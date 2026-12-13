@@ -84,8 +84,10 @@ availability attacks beyond basic rate limiting.
 - **Account lockout:** after 5 consecutive failed sign-ins an account is
   locked for 15 minutes. Admins see the lock on the Users page and can unlock.
 - **Throttling:** a client address that fails 20 sign-ins within 10 minutes
-  is refused (`429`) for the rest of that window, which slows down password
-  spraying across many usernames.
+  is refused (`429`) until its failures age out of that window, which slows
+  down password spraying across many usernames. The count is taken from the
+  `LOGIN_FAILED` events in the system custody chain, so it survives restarts
+  and matches what the audit log shows.
 - **No username enumeration:** every failed sign-in shows the same message,
   and unknown usernames still go through a password hash so response times
   match.
@@ -208,8 +210,6 @@ All settings are listed in the README.
   sign forged documents. There is no HSM, key rotation or revocation list;
   if the key leaks, make a new one and tell recipients the old fingerprint is
   no longer trusted.
-- **The address throttle lives in memory** and resets on restart; account
-  lockout is stored in the database and survives.
 - **No malware scanning.** Evidence may be hostile by nature; it is stored and
   served as-is, and only viewed inline for safe media types.
 - **Root on the host bypasses everything**, including the read-only vault.
