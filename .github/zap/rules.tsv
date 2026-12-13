@@ -1,0 +1,5 @@
+# ZAP baseline rules: ID<TAB>ACTION<TAB>reason (ACTION is IGNORE, INFO, WARN or FAIL).
+# Any warning not listed here fails the build. Add an alert only with the
+# reason it is accepted, and mention it in docs/security.md.
+#
+# None are accepted at the moment: the last scan reported no warnings.

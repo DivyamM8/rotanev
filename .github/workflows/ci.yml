@@ -51,6 +51,23 @@ jobs:
           pip install pip-audit
           pip-audit -r requirements.txt -r requirements-dev.txt --progress-spinner off
 
+  bandit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      # Static analysis of the application code. Fails on medium or high
+      # severity; the reviewed low-severity findings are listed in
+      # docs/security.md.
+      - name: Bandit
+        run: |
+          pip install bandit
+          bandit -r rotanev -x rotanev/migrations --severity-level medium
+
   container:
     runs-on: ubuntu-latest
     steps:
@@ -80,3 +97,47 @@ jobs:
         run: |
           test "$(docker exec rotanev id -u)" = 1000
           ! docker logs rotanev 2>&1 | grep -iE "error|traceback"
+
+      # OWASP ZAP baseline (passive) scan of the running container, signed in
+      # as a throwaway investigator so the pages behind the login are covered.
+      # Accepted alerts are in .github/zap/rules.tsv; anything else fails.
+      - name: Seed a scan account
+        env:
+          SCAN_PASSWORD: ${{ github.run_id }}-scan-only
+        run: docker exec -i -e SCAN_PASSWORD rotanev python - < .github/zap/seed.py
+
+      - name: ZAP baseline scan
+        env:
+          SCAN_PASSWORD: ${{ github.run_id }}-scan-only
+          SCAN_AGENT: rotanev-security-scan
+        run: |
+          cookie=$(.github/zap/login.sh http://127.0.0.1:8000 "$SCAN_PASSWORD" "$SCAN_AGENT")
+          test -n "$cookie"
+          mkdir -p zap && cp .github/zap/rules.tsv zap/ && chmod -R a+rwx zap
+          # --autooff: the legacy mode applies these -z options (the automation
+          # framework mode ignores them). The replacer sends the session cookie and
+          # the User-Agent it was issued to (sessions are bound to both); POST
+          # forms are not submitted, so the scan cannot sign out or change data.
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py --autooff -t http://127.0.0.1:8000/ -c rules.tsv -r report.html -m 2 -z "\
+              -config spider.postform=false \
+              -config replacer.full_list(0).description=session \
+              -config replacer.full_list(0).enabled=true \
+              -config replacer.full_list(0).matchtype=REQ_HEADER \
+              -config replacer.full_list(0).matchstr=Cookie \
+              -config replacer.full_list(0).regex=false \
+              -config replacer.full_list(0).replacement=rotanev_session=$cookie \
+              -config replacer.full_list(1).description=agent \
+              -config replacer.full_list(1).enabled=true \
+              -config replacer.full_list(1).matchtype=REQ_HEADER \
+              -config replacer.full_list(1).matchstr=User-Agent \
+              -config replacer.full_list(1).regex=false \
+              -config replacer.full_list(1).replacement=$SCAN_AGENT"
+
+      - name: Upload ZAP report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: zap-report
+          path: zap/report.html
+          if-no-files-found: ignore

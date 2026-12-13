@@ -88,12 +88,13 @@ The case shown is demo data.
 
 **Security**
 - Account lockout and per-address throttling of sign-ins, no username
-  enumeration, idle and absolute session timeouts, sign-out everywhere on a
-  password change.
-- Strict Content-Security-Policy with per-request nonces and the usual
-  hardening headers; CSRF tokens on every form.
-- Hardened container (non-root, read-only root filesystem, no capabilities),
-  dependency auditing in CI. Details and limitations in
+  enumeration, sessions bound to the client with idle and absolute timeouts,
+  sign-out everywhere on a password change.
+- Strict Content-Security-Policy (per-request script nonces, no inline
+  styles) and the usual hardening headers; CSRF tokens on every form.
+- Hardened container (non-root, read-only root filesystem, no capabilities).
+  CI runs dependency auditing, Bandit, and an authenticated OWASP ZAP baseline
+  scan of the built container. Details and limitations in
   [docs/security.md](docs/security.md).
 
 ## Running with Docker

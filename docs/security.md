@@ -157,6 +157,27 @@ Every response carries:
   image, and security alerts are enabled.
 - Bootstrap and Leaflet are vendored, so no page loads code from a CDN.
 
+### Security testing in CI
+
+- **Bandit** (static analysis) fails the build on any medium or high severity
+  finding. The low-severity findings were reviewed and accepted:
+  - `subprocess` use in `services/metadata.py` (B404, B603): ExifTool and
+    ffprobe run without a shell, from configured executables, and the only
+    argument derived from evidence is its absolute vault path, which cannot be
+    read as an option.
+  - `xml.sax.saxutils.escape` in `services/report.py` (B406): it escapes text
+    for the PDF; nothing parses XML.
+  - `try/except/continue` in `services/report.py` (B112): an unreadable
+    fallback font is skipped on purpose.
+- **OWASP ZAP baseline scan** of the built container, signed in as a throwaway
+  investigator so pages behind the login are covered. It is passive (no attack
+  payloads) and does not submit POST forms. Accepted alerts and the reason for
+  each are in `.github/zap/rules.tsv`; any other warning fails the build. The
+  HTML report is kept as a build artifact.
+- The test suite covers the controls themselves: lockout, throttling, session
+  binding and timeouts, CSRF, open redirects, headers, access control, the
+  hash chain, checkpoints and signatures.
+
 ## Running it in production
 
 Behind a TLS reverse proxy (nginx, Caddy):
