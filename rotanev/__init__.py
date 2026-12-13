@@ -3,7 +3,7 @@
 Named after the star Rotanev (Beta Delphini), whose name hid a signature in a
 star catalogue: read it backwards and you get "Venator".
 """
-from flask import Flask
+from flask import Flask, render_template
 
 from .config import Config
 from .extensions import csrf, db, login_manager
@@ -23,10 +23,12 @@ def create_app(data_dir: str | None = None, **overrides) -> Flask:
 
     from . import models  # noqa: F401  (register tables)
     from .auth import bp as auth_bp
+    from .admin import bp as admin_bp
     from .cases import bp as cases_bp
     from .cli import register_cli
 
     app.register_blueprint(auth_bp)
+    app.register_blueprint(admin_bp)
     app.register_blueprint(cases_bp)
     register_cli(app)
 
@@ -36,6 +38,14 @@ def create_app(data_dir: str | None = None, **overrides) -> Flask:
     @app.context_processor
     def inject_globals():
         return {"app_version": __version__}
+
+    @app.errorhandler(403)
+    def forbidden(_e):
+        return render_template("errors/403.html"), 403
+
+    @app.errorhandler(404)
+    def not_found(_e):
+        return render_template("errors/404.html"), 404
 
     with app.app_context():
         db.create_all()

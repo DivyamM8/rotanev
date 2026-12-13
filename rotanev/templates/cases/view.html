@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}{{ case.case_number }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <div class="small-label">Case</div>
+    <h1 class="h4 mb-1"><span class="mono">{{ case.case_number }}</span> · {{ case.title }}</h1>
+    <span class="badge text-bg-{{ 'success' if case.is_open else 'secondary' }}">{{ case.status }}</span>
+    <span class="small text-body-secondary ms-2">Opened {{ case.created_at|dt }} by {{ case.created_by.full_name }}</span>
+  </div>
+  <div class="d-flex gap-2">
+    {% if case.is_open %}
+      <form method="post" action="{{ url_for('cases.set_status', case_id=case.id) }}"
+            onsubmit="return confirm('Close this case? It becomes read-only.');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="status" value="closed">
+        <button class="btn btn-outline-secondary"><i class="bi bi-lock"></i> Close case</button>
+      </form>
+    {% elif current_user.is_admin %}
+      <form method="post" action="{{ url_for('cases.set_status', case_id=case.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="status" value="open">
+        <button class="btn btn-outline-secondary"><i class="bi bi-unlock"></i> Reopen</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+{% block case_body %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card mb-4">
+      <div class="card-header">Evidence</div>
+      <div class="card-body text-center text-body-secondary py-4">No evidence acquired yet.</div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-4">
+      <div class="card-header">Details</div>
+      <div class="card-body">
+        {% if case.is_open %}
+        <form method="post" action="{{ url_for('cases.edit_case', case_id=case.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-2"><label class="form-label small">Title</label><input class="form-control form-control-sm" name="title" value="{{ case.title }}" required></div>
+          <div class="mb-2"><label class="form-label small">Description</label><textarea class="form-control form-control-sm" name="description" rows="4">{{ case.description }}</textarea></div>
+          <button class="btn btn-sm btn-outline-primary">Save</button>
+        </form>
+        {% else %}
+          <p class="mb-0" style="white-space: pre-wrap">{{ case.description or 'No description.' }}</p>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">Investigators</div>
+      <div class="card-body">
+        {% if current_user.is_admin %}
+        <form method="post" action="{{ url_for('cases.assign', case_id=case.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% for u in all_investigators %}
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="investigators" value="{{ u.id }}" id="inv{{ u.id }}" {{ 'checked' if u in case.investigators }}>
+            <label class="form-check-label" for="inv{{ u.id }}">{{ u.full_name }} <span class="text-body-secondary small mono">{{ u.username }}</span></label>
+          </div>
+          {% else %}
+          <p class="text-body-secondary small">No active investigators. Add some under Users.</p>
+          {% endfor %}
+          {% if all_investigators %}<button class="btn btn-sm btn-outline-primary mt-2">Update assignments</button>{% endif %}
+        </form>
+        {% else %}
+          <ul class="mb-0">{% for u in case.investigators %}<li>{{ u.full_name }}</li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% endblock %}

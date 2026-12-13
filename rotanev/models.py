@@ -1,8 +1,8 @@
 from datetime import datetime
 
 from flask_login import UserMixin
-from sqlalchemy import String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import Column, ForeignKey, String, Table, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .extensions import db
@@ -11,6 +11,17 @@ from .utils import utcnow
 ROLE_ADMIN = "admin"
 ROLE_INVESTIGATOR = "investigator"
 ROLES = (ROLE_ADMIN, ROLE_INVESTIGATOR)
+
+CASE_OPEN = "open"
+CASE_CLOSED = "closed"
+
+
+case_assignments = Table(
+    "case_assignments",
+    db.metadata,
+    Column("case_id", ForeignKey("cases.id"), primary_key=True),
+    Column("user_id", ForeignKey("users.id"), primary_key=True),
+)
 
 
 class User(UserMixin, db.Model):
@@ -23,6 +34,10 @@ class User(UserMixin, db.Model):
     role: Mapped[str] = mapped_column(String(16), default=ROLE_INVESTIGATOR)
     active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    cases: Mapped[list["Case"]] = relationship(
+        secondary=case_assignments, back_populates="investigators"
+    )
 
     def set_password(self, password: str) -> None:
         self.password_hash = generate_password_hash(password)
@@ -40,3 +55,30 @@ class User(UserMixin, db.Model):
 
     def __repr__(self) -> str:
         return f"<User {self.username}>"
+
+
+class Case(db.Model):
+    __tablename__ = "cases"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    case_number: Mapped[str] = mapped_column(String(64), unique=True)
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(16), default=CASE_OPEN)
+    created_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    created_by: Mapped[User] = relationship(foreign_keys=[created_by_id])
+    investigators: Mapped[list[User]] = relationship(
+        secondary=case_assignments, back_populates="cases"
+    )
+
+    @property
+    def is_open(self) -> bool:
+        return self.status == CASE_OPEN
+
+    def can_access(self, user: User) -> bool:
+        return user.is_admin or user in self.investigators
+
+    def __repr__(self) -> str:
+        return f"<Case {self.case_number}>"

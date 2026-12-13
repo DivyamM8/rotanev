@@ -23,6 +23,9 @@
     <div class="collapse navbar-collapse" id="nav">
       <ul class="navbar-nav me-auto">
         <li class="nav-item"><a class="nav-link" href="{{ url_for('cases.dashboard') }}"><i class="bi bi-folder2-open"></i> Cases</a></li>
+        {% if current_user.is_admin %}
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.users') }}"><i class="bi bi-people"></i> Users</a></li>
+        {% endif %}
       </ul>
       <div class="dropdown">
         <button class="btn btn-sm btn-outline-light dropdown-toggle" data-bs-toggle="dropdown">

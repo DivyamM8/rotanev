@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from rotanev import create_app
@@ -38,3 +40,9 @@ def as_admin(client):
 @pytest.fixture
 def as_alice(client):
     return login(client, "alice")
+
+
+def create_case(client, number="CR-1", title="Test case"):
+    resp = client.post("/cases/new", data={"case_number": number, "title": title, "description": ""})
+    assert resp.status_code == 302
+    return int(re.search(r"/cases/(\d+)", resp.headers["Location"]).group(1))
