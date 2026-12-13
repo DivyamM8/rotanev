@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "17 3 * * 1"  # weekly, so new advisories are caught without a push
 
 permissions:
   contents: read
@@ -34,6 +36,21 @@ jobs:
       - name: Run tests
         run: pytest -q -rs
 
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      # Fails the build if a pinned dependency has a published vulnerability.
+      - name: Audit dependencies
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt -r requirements-dev.txt --progress-spinner off
+
   container:
     runs-on: ubuntu-latest
     steps:
@@ -47,7 +64,10 @@ jobs:
 
       - name: Start container and wait for healthcheck
         run: |
-          docker run -d --name rotanev -p 127.0.0.1:8000:8000 rotanev:ci
+          # same hardening as docker-compose.yml
+          docker run -d --name rotanev -p 127.0.0.1:8000:8000 \
+            --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+            rotanev:ci
           for i in $(seq 1 30); do
             status=$(docker inspect -f '{{.State.Health.Status}}' rotanev)
             echo "health: $status"
@@ -56,5 +76,7 @@ jobs:
           done
           [ "$status" = healthy ] || { docker logs rotanev; exit 1; }
 
-      - name: Check it runs unprivileged
-        run: test "$(docker exec rotanev id -u)" = 1000
+      - name: Check it runs unprivileged with a clean log
+        run: |
+          test "$(docker exec rotanev id -u)" = 1000
+          ! docker logs rotanev 2>&1 | grep -iE "error|traceback"
