@@ -1,0 +1,122 @@
+# Rotanev
+
+A self-hosted web app for handling digital evidence without breaking its
+integrity. Files go into a write-once vault, get hashed on the way in, and every
+action on a case is written to a tamper-evident chain-of-custody log. On top of
+that it pulls out metadata, flags things that look edited, plots GPS positions on
+a map, builds a timeline and produces a PDF findings report.
+
+> The name comes from the star Rotanev (Beta Delphini). Read it backwards.
+
+## Features
+
+**Cases and users**
+- Two roles: administrators see every case and manage accounts; investigators
+  only see cases they are assigned to.
+- Closed cases are frozen: no new evidence, notes or edits, but integrity checks
+  still work.
+
+**Evidence intake and the vault**
+- Uploads are streamed straight to disk (multi-GB files are fine) and hashed
+  while they arrive, so the recorded hash is exactly what was received.
+- SHA-256 is the integrity hash. MD5 is kept next to it only because older
+  tools and paperwork still quote it.
+- Stored originals are made read-only (`0444`) and are never opened for writing
+  again. Truncated uploads are rejected.
+
+**Chain of custody**
+- Every event stores its own hash plus the hash of the previous event, per case.
+  Editing, deleting or reordering a past entry (even directly in the database)
+  breaks the chain, and Rotanev shows where.
+- Logins and user changes go into a separate system chain.
+
+**Analysis**
+- Real file type detected from the content ("magic bytes"), so a video renamed
+  to `invoice.pdf` is caught.
+- Metadata from ExifTool (EXIF, XMP, PDF, Office) and ffprobe (audio/video).
+  The raw tool output is stored unchanged next to the extracted key facts.
+- Anomaly flags with a severity (high / warning / info), for example editing
+  software in the metadata, mismatched timestamps or an extension that does not
+  match the content. Each flag says why it may matter: they are leads, not verdicts.
+
+**Map and timeline**
+- GPS positions from evidence plotted on a map (Leaflet + OpenStreetMap).
+- One timeline per case combining embedded capture/modify times, file
+  timestamps, acquisition time and custody events. Times without a timezone are
+  clearly marked instead of being guessed.
+
+**Reports**
+- PDF report with case details, every item's hashes, integrity re-checked at
+  generation time, key metadata, flags, notes, the full custody log and a
+  signature block. Non-Latin file names (e.g. Devanagari) render properly.
+- The report's SHA-256 is recorded in the custody log, and a "Verify a report"
+  page tells you if a PDF someone hands back is the one Rotanev produced.
+
+## Running with Docker
+
+```bash
+docker compose up -d --build
+docker compose exec rotanev flask create-admin
+```
+
+Then open <http://127.0.0.1:8000> and log in. The compose file binds to
+`127.0.0.1` only, and all data (database, vault, reports, secret key) lives in
+the `rotanev-data` volume. Podman works too (`podman compose ...`).
+
+See [docs/deployment.md](docs/deployment.md) for backups, scheduled integrity
+checks and exposing it to a network.
+
+## Running locally
+
+Needs Python 3.12 or newer (developed and tested on 3.14), plus `exiftool` and `ffprobe` on the PATH for metadata
+extraction (the app still runs without them; extraction just records the failure).
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+
+export FLASK_APP=rotanev
+flask create-admin
+flask run
+```
+
+Data goes to `./instance` unless `ROTANEV_DATA_DIR` is set.
+
+On Debian/Ubuntu the tools are `libimage-exiftool-perl` and `ffmpeg`; on Fedora
+`perl-Image-ExifTool` and `ffmpeg`.
+
+## Configuration
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `ROTANEV_DATA_DIR` | `instance` | Where the database, vault and reports live |
+| `ROTANEV_SECRET_KEY` | generated, saved in the data dir | Flask session key |
+| `ROTANEV_DATABASE_URL` | SQLite in the data dir | SQLAlchemy URL |
+| `ROTANEV_MAX_EVIDENCE_BYTES` | 50 GiB | Upper limit for a single upload |
+| `ROTANEV_EXIFTOOL` | `exiftool` | Path to ExifTool |
+| `ROTANEV_FFPROBE` | `ffprobe` | Path to ffprobe |
+
+## CLI
+
+- `flask create-admin`: create an administrator (first run).
+- `flask verify-all`: re-hash every stored file. Exits with status 1 if
+  anything fails, so it can be run from cron.
+
+## Tests
+
+```bash
+pytest
+```
+
+## Project layout
+
+```
+rotanev/
+  services/     forensic logic with no Flask dependency
+                (hashing, vault, custody, filetype, metadata, anomalies, timeline, report)
+  *.py          blueprints: auth, admin, cases, evidence, reports
+  templates/    Jinja templates
+  static/       CSS/JS, vendored Bootstrap and Leaflet
+tests/
+```
