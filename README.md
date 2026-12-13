@@ -61,7 +61,8 @@ docker compose exec rotanev flask create-admin
 
 Then open <http://127.0.0.1:8000> and log in. The compose file binds to
 `127.0.0.1` only, and all data (database, vault, reports, secret key) lives in
-the `rotanev-data` volume. Podman works too (`podman compose ...`).
+the `rotanev-data` volume. Podman works too (`podman compose ...`), but needs
+a compose provider such as `podman-compose` installed.
 
 See [docs/deployment.md](docs/deployment.md) for backups, scheduled integrity
 checks and exposing it to a network.

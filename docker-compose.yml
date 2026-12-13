@@ -8,6 +8,14 @@ services:
     volumes:
       - rotanev-data:/data
     restart: unless-stopped
+    # Repeats the Dockerfile HEALTHCHECK: Podman builds OCI images by default,
+    # and the OCI format drops HEALTHCHECK, so compose has to set it.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/login', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
 
 volumes:
   rotanev-data:
