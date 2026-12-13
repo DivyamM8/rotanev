@@ -17,7 +17,7 @@
     {% endif %}
     {% if case.is_open %}
       <form method="post" action="{{ url_for('cases.set_status', case_id=case.id) }}"
-            onsubmit="return confirm('Close this case? It becomes read-only.');">
+            data-confirm="Close this case? It becomes read-only.">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="status" value="closed">
         <button class="btn btn-outline-secondary"><i class="bi bi-lock"></i> Close case</button>

@@ -5,6 +5,7 @@ from sqlalchemy import select
 
 from .extensions import db
 from .models import INTEGRITY_INTACT, ROLE_ADMIN, Evidence, User
+from .security import password_problem
 
 
 def register_cli(app):
@@ -17,8 +18,8 @@ def register_cli(app):
         if db.session.scalar(select(User).where(User.username == username)):
             raise click.ClickException(f"User '{username}' already exists.")
         password = getpass.getpass("Password: ")
-        if len(password) < 8:
-            raise click.ClickException("Password must be at least 8 characters.")
+        if problem := password_problem(password, username):
+            raise click.ClickException(problem)
         if password != getpass.getpass("Confirm password: "):
             raise click.ClickException("Passwords do not match.")
         user = User(username=username, full_name=full_name.strip(), role=ROLE_ADMIN)

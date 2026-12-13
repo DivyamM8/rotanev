@@ -123,6 +123,15 @@ On Debian/Ubuntu the tools are `libimage-exiftool-perl` and `ffmpeg`; on Fedora
 | `ROTANEV_MAX_EVIDENCE_BYTES` | 50 GiB | Upper limit for a single upload |
 | `ROTANEV_EXIFTOOL` | `exiftool` | Path to ExifTool |
 | `ROTANEV_FFPROBE` | `ffprobe` | Path to ffprobe |
+| `ROTANEV_HTTPS` | off | Set to `1` behind TLS: secure cookies and HSTS |
+| `ROTANEV_TRUSTED_PROXIES` | `0` | Reverse proxies whose `X-Forwarded-*` headers are trusted |
+| `ROTANEV_SESSION_IDLE_MINUTES` | `30` | Sign out after this much inactivity |
+| `ROTANEV_SESSION_MAX_HOURS` | `12` | Sign out after this long regardless |
+| `ROTANEV_LOGIN_MAX_FAILURES` | `5` | Failed sign-ins before an account is locked |
+| `ROTANEV_LOGIN_LOCKOUT_MINUTES` | `15` | How long a locked account stays locked |
+| `ROTANEV_LOGIN_THROTTLE_LIMIT` | `20` | Failed sign-ins allowed per client address per window |
+| `ROTANEV_LOGIN_THROTTLE_WINDOW` | `600` | That window, in seconds |
+| `ROTANEV_MAX_REQUEST_BYTES` | 64 MiB | Size cap for requests other than evidence uploads |
 
 ## CLI
 

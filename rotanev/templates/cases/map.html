@@ -53,7 +53,7 @@
 {% block scripts %}
 {% if points %}
 <script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
-<script>
+<script nonce="{{ csp_nonce }}">
   window.ROTANEV_POINTS = {{ points|tojson }};
   L.Icon.Default.imagePath = "{{ url_for('static', filename='vendor/leaflet/images/') }}";
 </script>

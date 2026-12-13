@@ -3,9 +3,10 @@ from flask_login import current_user
 from sqlalchemy import select
 
 from .access import admin_required
-from .auth import MIN_PASSWORD_LENGTH
 from .extensions import db
 from .models import ROLES, User
+from .security import password_problem
+from .utils import utcnow
 from .services import custody
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -15,7 +16,7 @@ bp = Blueprint("admin", __name__, url_prefix="/admin")
 @admin_required
 def users():
     all_users = db.session.scalars(select(User).order_by(User.username)).all()
-    return render_template("admin/users.html", users=all_users, roles=ROLES)
+    return render_template("admin/users.html", users=all_users, roles=ROLES, now=utcnow())
 
 
 @bp.route("/users/new", methods=["POST"])
@@ -31,8 +32,8 @@ def create_user():
         error = "Username and full name are required."
     elif role not in ROLES:
         error = "Invalid role."
-    elif len(password) < MIN_PASSWORD_LENGTH:
-        error = f"Password must be at least {MIN_PASSWORD_LENGTH} characters."
+    elif problem := password_problem(password, username):
+        error = problem
     elif db.session.scalar(select(User).where(User.username == username)):
         error = f"Username '{username}' is already taken."
 
@@ -60,6 +61,8 @@ def toggle_user(user_id: int):
         # Users are disabled, never deleted: custody records must keep
         # pointing at the real person who performed each action.
         user.active = not user.active
+        if not user.active:
+            user.rotate_session_token()  # end any session they still have open
         custody.log_event("USER_ENABLED" if user.active else "USER_DISABLED", user=current_user,
                           details={"username": user.username})
         db.session.commit()
@@ -72,13 +75,26 @@ def toggle_user(user_id: int):
 def reset_password(user_id: int):
     user = db.get_or_404(User, user_id)
     password = request.form.get("password", "")
-    if len(password) < MIN_PASSWORD_LENGTH:
-        flash(f"Password must be at least {MIN_PASSWORD_LENGTH} characters.", "danger")
+    if problem := password_problem(password, user.username):
+        flash(problem, "danger")
     else:
         user.set_password(password)
+        user.rotate_session_token()
+        user.failed_logins, user.locked_until = 0, None
         custody.log_event("PASSWORD_RESET", user=current_user, details={"username": user.username})
         db.session.commit()
         flash(f"Password reset for '{user.username}'.", "success")
+    return redirect(url_for("admin.users"))
+
+
+@bp.route("/users/<int:user_id>/unlock", methods=["POST"])
+@admin_required
+def unlock_user(user_id: int):
+    user = db.get_or_404(User, user_id)
+    user.failed_logins, user.locked_until = 0, None
+    custody.log_event("USER_UNLOCKED", user=current_user, details={"username": user.username})
+    db.session.commit()
+    flash(f"User '{user.username}' unlocked.", "success")
     return redirect(url_for("admin.users"))
 
 

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ error.name }}{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <i class="bi bi-exclamation-circle fs-1 text-body-secondary"></i>
+  <h1 class="h4 mt-3">{{ error.code }} · {{ error.name }}</h1>
+  <p class="text-body-secondary">{{ error.description }}</p>
+  <a class="btn btn-outline-primary" href="{{ url_for('cases.dashboard') }}">Back to cases</a>
+</div>
+{% endblock %}

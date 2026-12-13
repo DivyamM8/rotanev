@@ -1,4 +1,6 @@
+import hmac
 import json
+import secrets
 from datetime import datetime
 
 from flask_login import UserMixin
@@ -7,7 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .extensions import db
-from .utils import utcnow
+from .utils import as_utc, utcnow
 
 ROLE_ADMIN = "admin"
 ROLE_INVESTIGATOR = "investigator"
@@ -35,6 +37,11 @@ class User(UserMixin, db.Model):
     role: Mapped[str] = mapped_column(String(16), default=ROLE_INVESTIGATOR)
     active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    # Brute-force protection (see auth.login)
+    failed_logins: Mapped[int] = mapped_column(default=0)
+    locked_until: Mapped[datetime | None]
+    # Part of the login session; replacing it signs the user out everywhere.
+    session_token: Mapped[str] = mapped_column(String(64), default=lambda: secrets.token_hex(16))
 
     cases: Mapped[list["Case"]] = relationship(
         secondary=case_assignments, back_populates="investigators"
@@ -45,6 +52,19 @@ class User(UserMixin, db.Model):
 
     def check_password(self, password: str) -> bool:
         return check_password_hash(self.password_hash, password)
+
+    def rotate_session_token(self) -> None:
+        """Invalidate every existing login session of this user."""
+        self.session_token = secrets.token_hex(16)
+
+    def get_id(self) -> str:  # what Flask-Login stores in the session cookie
+        return f"{self.id}:{self.session_token}"
+
+    def session_token_matches(self, token: str) -> bool:
+        return hmac.compare_digest(self.session_token or "", token)
+
+    def is_locked(self, now: datetime) -> bool:
+        return self.locked_until is not None and as_utc(self.locked_until) > now
 
     @property
     def is_active(self) -> bool:  # used by Flask-Login to block disabled users

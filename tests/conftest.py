@@ -9,16 +9,20 @@ from rotanev.models import ROLE_ADMIN, ROLE_INVESTIGATOR, User
 PASSWORD = "correct-horse-battery"
 
 
-@pytest.fixture
-def app(tmp_path):
-    app = create_app(data_dir=tmp_path / "data", TESTING=True, WTF_CSRF_ENABLED=False)
+def make_app(data_dir, **overrides):
+    app = create_app(data_dir=data_dir, TESTING=True, WTF_CSRF_ENABLED=False, **overrides)
     with app.app_context():
         for username, role in (("admin", ROLE_ADMIN), ("alice", ROLE_INVESTIGATOR), ("bob", ROLE_INVESTIGATOR)):
             user = User(username=username, full_name=username.title(), role=role)
             user.set_password(PASSWORD)
             db.session.add(user)
         db.session.commit()
-    yield app
+    return app
+
+
+@pytest.fixture
+def app(tmp_path):
+    yield make_app(tmp_path / "data")
 
 
 @pytest.fixture

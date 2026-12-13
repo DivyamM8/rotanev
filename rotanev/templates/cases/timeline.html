@@ -6,7 +6,7 @@
 
 <div class="d-flex flex-wrap gap-3 align-items-center mb-3">
   <form method="get" class="form-check form-switch m-0">
-    <input class="form-check-input" type="checkbox" id="custody" name="custody" value="1" {{ 'checked' if include_custody }} onchange="this.form.submit()">
+    <input class="form-check-input" type="checkbox" id="custody" name="custody" value="1" {{ 'checked' if include_custody }} data-autosubmit>
     <label class="form-check-label small" for="custody">Include custody activity</label>
   </form>
   <div class="d-flex flex-wrap gap-2 small" id="kind-filter">
@@ -42,7 +42,7 @@
 {% endif %}
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce }}">
   document.querySelectorAll("#kind-filter input").forEach((cb) =>
     cb.addEventListener("change", () => {
       cb.parentElement.classList.toggle("active", cb.checked);

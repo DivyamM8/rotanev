@@ -56,7 +56,7 @@
     <p class="small text-body-secondary mt-2 mb-0">Storage-related fields (vault file name, permissions, access times) are omitted because they describe Rotanev's copy, not the evidence.</p>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce }}">
 document.getElementById("meta-filter").addEventListener("input", (e) => {
   const q = e.target.value.trim().toLowerCase();
   document.querySelectorAll(".meta-row").forEach((r) => (r.hidden = q && !r.textContent.toLowerCase().includes(q)));

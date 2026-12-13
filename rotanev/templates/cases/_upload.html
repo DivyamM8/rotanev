@@ -14,7 +14,7 @@
     <div id="uploads" class="mt-3"></div>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce }}">
   window.ROTANEV_UPLOAD = {
     url: "{{ url_for('evidence.upload', case_id=case.id) }}",
     clientHashLimit: {{ 1024 * 1024 * 1024 }}
