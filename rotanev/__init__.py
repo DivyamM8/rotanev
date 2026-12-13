@@ -11,7 +11,7 @@ from .dbsetup import MIGRATIONS_DIR, upgrade_database
 from .extensions import csrf, db, login_manager, migrate
 from .utils import fmt_detail, fmt_dt, human_size
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 
 def create_app(data_dir: str | None = None, **overrides) -> Flask:
