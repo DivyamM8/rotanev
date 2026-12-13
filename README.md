@@ -8,6 +8,32 @@ a map, builds a timeline and produces a PDF findings report.
 
 > The name comes from the star Rotanev (Beta Delphini). Read it backwards.
 
+![Case page: evidence with hashes, integrity status and anomaly flags](docs/screenshots/case.png)
+
+<details>
+<summary>More screenshots</summary>
+
+**Evidence item:** hashes, transfer check, anomaly flags, key facts and notes.
+
+![Evidence detail page](docs/screenshots/evidence.png)
+
+**Map:** geotagged evidence on OpenStreetMap.
+
+![Case map](docs/screenshots/map.jpg)
+
+**Timeline:** capture, modify and acquisition times on one line; device-local
+times without a timezone are labelled.
+
+![Case timeline](docs/screenshots/timeline.png)
+
+**Custody log:** every entry hashed and chained to the one before it.
+
+![Custody log](docs/screenshots/custody.png)
+
+</details>
+
+The case shown is demo data.
+
 ## Features
 
 **Cases and users**
