@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ case.case_number }} timeline{% endblock %}
+{% block content %}
+{% include "cases/_header.html" %}
+{% set kind_style = {"captured": ("primary", "bi-camera"), "modified": ("warning", "bi-pencil-square"), "file_mtime": ("secondary", "bi-hdd"), "acquired": ("success", "bi-box-arrow-in-down"), "custody": ("dark", "bi-person-check")} %}
+
+<div class="d-flex flex-wrap gap-3 align-items-center mb-3">
+  <form method="get" class="form-check form-switch m-0">
+    <input class="form-check-input" type="checkbox" id="custody" name="custody" value="1" {{ 'checked' if include_custody }} onchange="this.form.submit()">
+    <label class="form-check-label small" for="custody">Include custody activity</label>
+  </form>
+  <div class="d-flex flex-wrap gap-2 small" id="kind-filter">
+    {% for kind, label in kind_labels.items() if kind != 'custody' or include_custody %}
+      <label class="btn btn-sm btn-outline-{{ kind_style[kind][0] }} active">
+        <input type="checkbox" class="d-none" value="{{ kind }}" checked> <i class="bi {{ kind_style[kind][1] }}"></i> {{ label }}
+      </label>
+    {% endfor %}
+  </div>
+</div>
+<p class="small text-body-secondary"><i class="bi bi-info-circle"></i> Times marked <span class="badge text-bg-light border">local · tz unknown</span> are embedded device-local times with no timezone. They are placed as if UTC and may be offset by the device's timezone.</p>
+
+{% if entries %}
+<div class="rt-timeline">
+  {% for e in entries %}
+    {% if loop.first or e.day != loop.previtem.day %}<div class="rt-day">{{ e.day }}</div>{% endif %}
+    <div class="rt-entry" data-kind="{{ e.kind }}">
+      <span class="rt-dot text-bg-{{ kind_style[e.kind][0] }}"><i class="bi {{ kind_style[e.kind][1] }}"></i></span>
+      <div class="card"><div class="card-body py-2">
+        <div class="d-flex justify-content-between flex-wrap gap-2">
+          <div>
+            <span class="fw-semibold">{% if e.evidence_id %}<a class="mono" href="{{ url_for('evidence.detail', evidence_id=e.evidence_id) }}">{{ e.evidence_label }}</a> {% endif %}{{ e.kind_label if e.kind != 'custody' else e.title }}</span>
+            <div class="small text-body-secondary text-break">{{ e.detail }}</div>
+          </div>
+          <div class="mono small text-nowrap">{{ e.display }}{% if not e.tz_known %} <span class="badge text-bg-light border">local · tz unknown</span>{% endif %}</div>
+        </div>
+      </div></div>
+    </div>
+  {% endfor %}
+</div>
+{% else %}
+  <div class="card"><div class="card-body text-center text-body-secondary py-5">No evidence yet.</div></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+  document.querySelectorAll("#kind-filter input").forEach((cb) =>
+    cb.addEventListener("change", () => {
+      cb.parentElement.classList.toggle("active", cb.checked);
+      document.querySelectorAll(`.rt-entry[data-kind="${cb.value}"]`).forEach((el) => (el.hidden = !cb.checked));
+    })
+  );
+</script>
+{% endblock %}

@@ -5,7 +5,7 @@ from sqlalchemy import select
 from .access import get_case_or_403, require_open
 from .extensions import db
 from .models import CASE_CLOSED, CASE_OPEN, ROLE_INVESTIGATOR, Case, User
-from .services import custody, metadata
+from .services import custody, metadata, timeline
 
 bp = Blueprint("cases", __name__)
 
@@ -116,3 +116,35 @@ def set_status(case_id: int):
     flash(f"Case {case.case_number} {'reopened' if target == CASE_OPEN else 'closed'}.", "success")
     return redirect(url_for("cases.view_case", case_id=case.id))
 
+
+@bp.route("/cases/<int:case_id>/map")
+@login_required
+def case_map(case_id: int):
+    case = get_case_or_403(case_id)
+    points = []
+    for item in case.evidence:
+        if not item.has_gps:
+            continue
+        points.append({
+            "id": item.id, "label": item.label, "filename": item.original_filename,
+            "lat": item.gps_lat, "lon": item.gps_lon, "alt": item.gps_alt,
+            "captured": item.captured_at_raw, "tz_known": item.captured_tz_known,
+            # sortable value for the movement path (naive times compared as-is)
+            "order": (item.captured_at.isoformat() if item.captured_at else ""),
+            "device": item.device, "category": item.category,
+            "url": url_for("evidence.detail", evidence_id=item.id),
+            "flags": item.flag_count("high") + item.flag_count("warning"),
+        })
+    without_gps = [item for item in case.evidence if not item.has_gps]
+    return render_template("cases/map.html", case=case, points=points, without_gps=without_gps)
+
+
+@bp.route("/cases/<int:case_id>/timeline")
+@login_required
+def case_timeline(case_id: int):
+    case = get_case_or_403(case_id)
+    include_custody = request.args.get("custody") == "1"
+    events = custody.chain_events(case.id) if include_custody else None
+    entries = timeline.build(case, events)
+    return render_template("cases/timeline.html", case=case, entries=entries,
+                           include_custody=include_custody, kind_labels=timeline.KIND_LABELS)

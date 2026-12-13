@@ -31,3 +31,11 @@ body { background: #f4f6fa; }
 .kv td { font-size: .9rem; word-break: break-word; }
 .custody-hash { font-size: .7rem; color: #8a93a3; }
 .note { border-left: 3px solid var(--rt-accent); background: #f8faff; }
+
+.rt-map { height: 600px; border-radius: .375rem; }
+
+.rt-timeline { position: relative; padding-left: 2.75rem; }
+.rt-timeline::before { content: ""; position: absolute; left: 1.05rem; top: 0; bottom: 0; width: 2px; background: #d5dbe6; }
+.rt-day { position: relative; margin: 1.25rem 0 .5rem -2.75rem; font-weight: 600; font-size: .85rem; color: #5a6475; background: #f4f6fa; display: inline-block; padding-right: .5rem; }
+.rt-entry { position: relative; margin-bottom: .6rem; }
+.rt-dot { position: absolute; left: -2.6rem; top: .55rem; width: 1.75rem; height: 1.75rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .8rem; box-shadow: 0 0 0 3px #f4f6fa; }

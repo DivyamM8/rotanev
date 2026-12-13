@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ case.case_number }} map{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block content %}
+{% include "cases/_header.html" %}
+<div class="row g-4">
+  <div class="col-lg-9">
+    <div class="card">
+      <div class="card-body p-0 position-relative">
+        {% if points %}
+          <div id="map" class="rt-map"></div>
+        {% else %}
+          <div class="text-center text-body-secondary py-5">
+            <i class="bi bi-geo-alt fs-1 d-block mb-2"></i>No evidence in this case carries GPS coordinates.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+    {% if points %}
+    <div class="form-check form-switch mt-2">
+      <input class="form-check-input" type="checkbox" id="show-path">
+      <label class="form-check-label small" for="show-path">Connect points in capture order (possible movement path)</label>
+    </div>
+    <p class="small text-body-secondary mb-0">Map tiles © OpenStreetMap contributors (loaded from the internet). Markers and coordinates are rendered locally and work offline.</p>
+    {% endif %}
+  </div>
+  <div class="col-lg-3">
+    <div class="card mb-3">
+      <div class="card-header">Geotagged <span class="badge text-bg-light">{{ points|length }}</span></div>
+      <ul class="list-group list-group-flush small">
+        {% for p in points|sort(attribute='order') %}
+        <li class="list-group-item">
+          <a href="#" class="fw-semibold mono" data-focus="{{ p.id }}">{{ p.label }}</a>
+          {% if p.flags %}<span class="badge text-bg-warning">{{ p.flags }}</span>{% endif %}
+          <div class="text-break">{{ p.filename }}</div>
+          <div class="mono text-body-secondary">{{ '%.5f'|format(p.lat) }}, {{ '%.5f'|format(p.lon) }}</div>
+          {% if p.captured %}<div class="text-body-secondary">{{ p.captured }}{% if not p.tz_known %} <span title="timezone unknown">(local)</span>{% endif %}</div>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% if without_gps %}
+    <div class="card">
+      <div class="card-header">No GPS <span class="badge text-bg-light">{{ without_gps|length }}</span></div>
+      <ul class="list-group list-group-flush small">
+        {% for e in without_gps %}<li class="list-group-item"><a class="mono" href="{{ url_for('evidence.detail', evidence_id=e.id) }}">{{ e.label }}</a> {{ e.original_filename }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if points %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script>
+  window.ROTANEV_POINTS = {{ points|tojson }};
+  L.Icon.Default.imagePath = "{{ url_for('static', filename='vendor/leaflet/images/') }}";
+</script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% endif %}
+{% endblock %}
