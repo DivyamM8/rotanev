@@ -41,7 +41,7 @@
           <tr><th>Acquired</th><td>{{ item.acquired_at|dt }} by {{ item.acquired_by.full_name }}</td></tr>
           <tr><th>File last modified <span class="small text-body-secondary">(reported by the investigator's computer)</span></th><td>{{ item.client_last_modified|dt }}</td></tr>
           <tr><th>Last integrity check</th><td>{{ item.last_verified_at|dt if item.last_verified_at else 'At intake only' }}</td></tr>
-          <tr><th>Source</th><td style="white-space: pre-wrap">{{ item.source or '—' }}</td></tr>
+          <tr><th>Source</th><td class="pre-wrap">{{ item.source or '—' }}</td></tr>
         </table>
       </div>
     </div>
@@ -72,7 +72,7 @@
         {% for n in item.notes %}
           <div class="note p-2 mb-2 rounded-end">
             <div class="small text-body-secondary">{{ n.author.full_name }} · {{ n.created_at|dt }}</div>
-            <div style="white-space: pre-wrap">{{ n.body }}</div>
+            <div class="pre-wrap">{{ n.body }}</div>
           </div>
         {% else %}
           <p class="text-body-secondary small">No notes yet.</p>

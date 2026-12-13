@@ -99,8 +99,10 @@ availability attacks beyond basic rate limiting.
 - Each user has a session token that is part of the session cookie. Changing
   or resetting a password, or disabling the user, replaces it and so signs out
   every other session of that user.
-- Flask-Login's "strong" protection drops a session that suddenly comes from
-  a different client.
+- A session is bound to the address and browser (User-Agent) it signed in
+  from. A session cookie replayed from another address or browser is ended
+  and the user must sign in again. (Users whose address changes mid-session,
+  e.g. on mobile networks, are signed out too; that is deliberate.)
 - Cookies are `HttpOnly` and `SameSite=Lax`, and `Secure` when
   `ROTANEV_HTTPS=1`.
 - Every form and the upload endpoint require a CSRF token.
@@ -111,12 +113,13 @@ Every response carries:
 
 | Header | Value / purpose |
 | --- | --- |
-| `Content-Security-Policy` | scripts only from Rotanev itself or with the per-request nonce; no plugins, no framing, forms only to Rotanev, images also from the OpenStreetMap tile server |
+| `Content-Security-Policy` | scripts only from Rotanev itself or with the per-request nonce; styles only from Rotanev's stylesheets (no inline styles); no plugins, no framing, forms only to Rotanev, images also from the OpenStreetMap tile server |
 | `X-Frame-Options` | `DENY` (clickjacking) |
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `same-origin`: case URLs are never sent to the tile server |
 | `Permissions-Policy` | camera, microphone, geolocation, payment and USB off |
 | `Cross-Origin-Opener-Policy` / `-Resource-Policy` | `same-origin` |
+| `Cross-Origin-Embedder-Policy` | `credentialless`: cross-origin resources load without cookies (map tiles still work) |
 | `Cache-Control` | `no-store` on everything but static assets |
 | `Strict-Transport-Security` | when `ROTANEV_HTTPS=1` |
 

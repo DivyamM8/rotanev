@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from .extensions import db
 from .models import User
-from .security import dummy_password_check, password_problem
+from .security import client_fingerprint, dummy_password_check, password_problem
 from .services import custody
 from .utils import utcnow
 
@@ -34,6 +34,7 @@ def start_session(user: User) -> None:
     login_user(user)
     session.permanent = True
     session["signed_in_at"] = session["last_seen"] = int(time.time())
+    session["client"] = client_fingerprint()
 
 
 @bp.route("/login", methods=["GET", "POST"])

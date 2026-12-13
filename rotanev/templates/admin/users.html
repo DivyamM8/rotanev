@@ -20,7 +20,7 @@
               <td class="text-end text-nowrap">
                 <form method="post" action="{{ url_for('admin.reset_password', user_id=u.id) }}" class="d-inline-flex gap-1">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <input class="form-control form-control-sm" style="width: 9rem" name="password" type="password" placeholder="New password" minlength="10" required>
+                  <input class="form-control form-control-sm input-narrow" name="password" type="password" placeholder="New password" minlength="10" required>
                   <button class="btn btn-sm btn-outline-secondary">Reset</button>
                 </form>
                 {% if u.is_locked(now) %}

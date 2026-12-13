@@ -3,10 +3,11 @@
 * Security headers on every response, including a Content-Security-Policy
   that only runs scripts served by Rotanev or carrying the per-request nonce.
 * Sign-in throttling per client address (see LoginThrottle).
-* Idle and absolute session timeouts.
+* Idle and absolute session timeouts, and sessions bound to the client.
 * A request size cap for everything except the streamed evidence upload.
 * Password rules shared by every place a password is set.
 """
+import hashlib
 import secrets
 import threading
 import time
@@ -100,7 +101,7 @@ def _csp(nonce: str) -> str:
     return "; ".join([
         "default-src 'self'",
         f"script-src 'self' 'nonce-{nonce}'",
-        "style-src 'self' 'unsafe-inline'",
+        "style-src 'self'",
         f"img-src 'self' data: {TILE_HOST}",
         "font-src 'self'",
         "connect-src 'self'",
@@ -109,6 +110,14 @@ def _csp(nonce: str) -> str:
         "form-action 'self'",
         "frame-ancestors 'none'",
     ])
+
+
+def client_fingerprint() -> str:
+    """Address and browser of the current request. A session is bound to the
+    one it signed in from: a stolen cookie replayed from elsewhere is dropped.
+    (Flask-Login's own "strong" mode does not do this for permanent sessions.)"""
+    raw = f"{request.remote_addr}|{request.headers.get('User-Agent', '')}"
+    return hashlib.sha256(raw.encode("utf-8", "replace")).hexdigest()
 
 
 def init_app(app: Flask) -> None:
@@ -125,6 +134,12 @@ def init_app(app: Flask) -> None:
     def _session_timeouts():
         if request.endpoint == "static" or not current_user.is_authenticated:
             return None
+        if session.get("client") != client_fingerprint():
+            logout_user()
+            session.clear()
+            flash("Your session was ended because it was used from a different browser or network. "
+                  "Please sign in again.", "warning")
+            return redirect(url_for("auth.login"))
         now = int(time.time())
         idle = now - session.get("last_seen", now)
         age = now - session.get("signed_in_at", now)
@@ -152,6 +167,8 @@ def init_app(app: Flask) -> None:
         h.setdefault("Referrer-Policy", "same-origin")
         h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
         h.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+        # credentialless (not require-corp) so the map's tile images still load
+        h.setdefault("Cross-Origin-Embedder-Policy", "credentialless")
         h.setdefault("Cross-Origin-Resource-Policy", "same-origin")
         if app.config["HTTPS"]:
             h.setdefault("Strict-Transport-Security", "max-age=31536000")

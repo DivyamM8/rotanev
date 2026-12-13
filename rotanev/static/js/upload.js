@@ -24,9 +24,10 @@
     el.className = "rt-upload border rounded p-2 mb-2";
     el.innerHTML = `
       <div class="d-flex justify-content-between small"><span class="name text-break"></span><span class="state text-body-secondary">queued</span></div>
-      <div class="progress mt-1" style="height: 6px"><div class="progress-bar" style="width: 0%"></div></div>
+      <div class="progress progress-thin mt-1"><div class="progress-bar"></div></div>
       <div class="msg small mt-1"></div>`;
     el.querySelector(".name").textContent = file.name;
+    el.querySelector(".progress-bar").style.width = "0%";
     list.prepend(el);
     return {
       state: (t) => (el.querySelector(".state").textContent = t),

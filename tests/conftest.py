@@ -10,7 +10,7 @@ PASSWORD = "correct-horse-battery"
 
 
 def make_app(data_dir, **overrides):
-    app = create_app(data_dir=data_dir, TESTING=True, WTF_CSRF_ENABLED=False, **overrides)
+    app = create_app(data_dir=data_dir, **{"TESTING": True, "WTF_CSRF_ENABLED": False, **overrides})
     with app.app_context():
         for username, role in (("admin", ROLE_ADMIN), ("alice", ROLE_INVESTIGATOR), ("bob", ROLE_INVESTIGATOR)):
             user = User(username=username, full_name=username.title(), role=role)

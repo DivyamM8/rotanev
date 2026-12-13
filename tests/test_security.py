@@ -33,6 +33,8 @@ def test_security_headers_and_nonce(as_alice):
     assert f'nonce="{nonce}"'.encode() in resp.data, "inline scripts must carry the response's nonce"
     assert "script-src 'self' 'nonce-" in csp and "unsafe-inline" not in csp.split("script-src")[1].split(";")[0]
     assert "frame-ancestors 'none'" in csp and "object-src 'none'" in csp
+    assert "style-src 'self';" in csp + ";" and b'style="' not in resp.data  # no inline styles at all
+    assert resp.headers["Cross-Origin-Embedder-Policy"] == "credentialless"
     assert resp.headers["X-Frame-Options"] == "DENY"
     assert resp.headers["X-Content-Type-Options"] == "nosniff"
     assert resp.headers["Referrer-Policy"] == "same-origin"
@@ -183,3 +185,31 @@ def test_request_size_cap_spares_evidence_uploads(tmp_path):
 ])
 def test_password_rules(password, ok):
     assert (password_problem(password, "alice") is None) is ok
+
+
+def test_session_is_bound_to_the_client(app, client):
+    login(client, "alice")
+    assert client.get("/").status_code == 200
+    # the same cookie replayed by a different browser
+    resp = client.get("/", headers={"User-Agent": "something-else/1.0"})
+    assert resp.status_code == 302 and "/login" in resp.headers["Location"]
+    # and the session is gone for the original browser too
+    assert client.get("/").status_code == 302
+
+
+def test_session_from_another_address_is_dropped(app, client):
+    login(client, "alice")
+    resp = client.get("/", environ_overrides={"REMOTE_ADDR": "203.0.113.9"})
+    assert resp.status_code == 302 and "/login" in resp.headers["Location"]
+
+
+def test_state_changing_requests_need_a_csrf_token(tmp_path):
+    app = make_app(tmp_path / "d", WTF_CSRF_ENABLED=True)
+    client = app.test_client()
+    page = client.get("/login").data.decode()
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+    assert client.post("/login", data={"username": "alice", "password": PASSWORD}).status_code == 400
+    resp = client.post("/login", data={"username": "alice", "password": PASSWORD, "csrf_token": token})
+    assert resp.status_code == 302
+    for url in ("/cases/new", "/logout", "/cases/1/export", "/cases/1/custody/checkpoint"):
+        assert client.post(url, data={}).status_code == 400, url
