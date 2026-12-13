@@ -26,9 +26,23 @@ times without a timezone are labelled.
 
 ![Case timeline](docs/screenshots/timeline.png)
 
-**Custody log:** every entry hashed and chained to the one before it.
+**Custody log:** every entry hashed and chained to the one before it, with a
+signed checkpoint to keep elsewhere.
 
 ![Custody log](docs/screenshots/custody.png)
+
+**Reports:** signed PDF reports and the forensic export package.
+
+![Reports tab](docs/screenshots/reports.png)
+
+**Verify a report:** the hash and the signature, here made with a key that has
+since been rotated.
+
+![Verify a report](docs/screenshots/verify.png)
+
+**Signing key:** the public key to share, and the keys it replaced.
+
+![Signing key page](docs/screenshots/signing-key.png)
 
 </details>
 
@@ -85,6 +99,8 @@ The case shown is demo data.
   packed, and the export is logged with the package's SHA-256.
 - Every report is signed with the instance's Ed25519 key. Recipients can check
   it without Rotanev: `python rotanev/offline_verify.py REPORT.pdf.sig.json --key rotanev-signing-key.pem`.
+  The key can be rotated (older signatures keep verifying) or revoked if it
+  leaks.
 
 **Security**
 - Account lockout and per-address throttling of sign-ins, no username
