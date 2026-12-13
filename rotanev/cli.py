@@ -118,3 +118,44 @@ def register_cli(app):
             click.echo(f"WARNING: {package.integrity_failures} integrity failure(s), custody chain "
                        f"{'intact' if package.chain_valid else 'BROKEN'}")
             raise SystemExit(1)
+
+    @app.cli.command("rotate-signing-key")
+    @click.option("--compromised", is_flag=True,
+                  help="The current key leaked: revoke it, so its signatures are no longer trusted.")
+    @click.option("--reason", default="", help="Recorded with the retired key and in the audit log.")
+    def rotate_signing_key_cmd(compromised: bool, reason: str):
+        """Replace the signing key. Signatures by the old key keep verifying (unless --compromised)."""
+        from . import keys
+        from .services import custody
+
+        if compromised and not reason:
+            raise click.ClickException("Give a --reason when revoking a compromised key.")
+        old_fp, new_fp = keys.rotate(compromised=compromised, reason=reason)
+        custody.log_event("SIGNING_KEY_ROTATED", actor="system", details={
+            "old_key": old_fp, "new_key": new_fp, "compromised": compromised, "reason": reason})
+        db.session.commit()
+        click.echo(f"old key {old_fp}  {'REVOKED' if compromised else 'retired'}")
+        click.echo(f"new key {new_fp}")
+        click.echo("Send the new public key (Signing key page) to anyone who verifies Rotanev signatures.")
+
+    @app.cli.command("revoke-signing-key")
+    @click.argument("fingerprint")
+    @click.option("--reason", required=True, help="Why the key is no longer trusted.")
+    def revoke_signing_key_cmd(fingerprint: str, reason: str):
+        """Mark a retired key as compromised: its signatures stop verifying.
+
+        To revoke the current key, use rotate-signing-key --compromised.
+        """
+        from . import keys
+        from .services import custody
+
+        fingerprint = fingerprint.strip().lower()
+        if fingerprint == keys.fingerprint():
+            raise click.ClickException("That is the current key: use rotate-signing-key --compromised.")
+        try:
+            keys.revoke(fingerprint, reason)
+        except KeyError:
+            raise click.ClickException("No retired key has that fingerprint (give all 64 hex digits).")
+        custody.log_event("SIGNING_KEY_REVOKED", actor="system", details={"key": fingerprint, "reason": reason})
+        db.session.commit()
+        click.echo(f"key {fingerprint} revoked")

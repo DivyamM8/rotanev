@@ -261,3 +261,96 @@ def test_offline_verifier_checks_checkpoint_signature(app, as_alice, tmp_path):
     (tmp_path / "key.pem").write_bytes(as_alice.get("/signing-key.pem").data)
     result = _offline(path, "--key", tmp_path / "key.pem")
     assert result.returncode == 0 and "custody-checkpoint" in result.stdout
+
+
+# --- key rotation -----------------------------------------------------------
+
+def _rotate(app, *args):
+    result = app.test_cli_runner().invoke(args=["rotate-signing-key", *args])
+    assert result.exit_code == 0, result.output
+    return result
+
+
+def test_rotation_keeps_old_signatures_valid(app, as_alice, tmp_path):
+    _, report_id, label, pdf, out = _report_with_files(app, as_alice, tmp_path)
+    old_fp = app.extensions["signing_fingerprint"]
+    old_pem = (out / "key.pem").read_text()
+
+    _rotate(app, "--reason", "yearly rotation")
+    new_fp = app.extensions["signing_fingerprint"]
+    assert new_fp != old_fp
+    assert app.config["SIGNING_KEY_FILE"].stat().st_mode & 0o777 == 0o600
+
+    # the old report still verifies, and says it was signed by the previous key
+    page = as_alice.post("/reports/verify", data={"report": (open(out / f"{label}.pdf", "rb"), "r.pdf")}).data
+    assert b"signed by this instance: valid signature (previous key" in page
+    # new signatures use the new key
+    with app.app_context():
+        assert keys.sign({"x": 1})["key_fingerprint"] == new_fp
+        events = custody.chain_events(None)
+        assert events[-1].action == "SIGNING_KEY_ROTATED"
+        assert events[-1].details_dict == {"old_key": old_fp, "new_key": new_fp, "compromised": False,
+                                           "reason": "yearly rotation"}
+    # the page lists the old key, and its public key can still be downloaded
+    page = as_alice.get("/signing-key").data.decode()
+    assert new_fp in page and old_fp in page and "retired" in page
+    assert as_alice.get(f"/signing-keys/{old_fp}.pem").data.decode() == old_pem
+    assert as_alice.get(f"/signing-keys/{'0' * 64}.pem").status_code == 404
+    # offline: the old signature checks out against the old public key
+    assert _offline(out / f"{label}.pdf.sig.json", "--key", out / "key.pem").returncode == 0
+
+
+def test_compromised_key_signatures_are_rejected(app, as_alice, tmp_path):
+    _, _, label, _, out = _report_with_files(app, as_alice, tmp_path)
+    runner = app.test_cli_runner()
+    assert runner.invoke(args=["rotate-signing-key", "--compromised"]).exit_code != 0  # reason required
+    _rotate(app, "--compromised", "--reason", "laptop stolen")
+    page = as_alice.post("/reports/verify", data={"report": (open(out / f"{label}.pdf", "rb"), "r.pdf")}).data
+    assert b"Signature problem" in page and b"revoked as compromised" in page
+    assert b"revoked" in as_alice.get("/signing-key").data
+
+
+def test_revoking_a_retired_key(app, as_alice, tmp_path):
+    case_id = create_case(as_alice, "CR-REV")
+    path, _ = _download_checkpoint(as_alice, case_id, tmp_path)
+    old_fp = app.extensions["signing_fingerprint"]
+    _rotate(app)
+    assert _verify_cli(app, path).exit_code == 0  # still trusted after a normal rotation
+
+    runner = app.test_cli_runner()
+    assert runner.invoke(args=["revoke-signing-key", app.extensions["signing_fingerprint"],
+                               "--reason", "x"]).exit_code != 0  # not the current key
+    assert runner.invoke(args=["revoke-signing-key", "ab" * 32, "--reason", "x"]).exit_code != 0
+    result = runner.invoke(args=["revoke-signing-key", old_fp.upper(), "--reason", "found in a backup leak"])
+    assert result.exit_code == 0, result.output
+    result = _verify_cli(app, path)
+    assert result.exit_code == 1 and "revoked" in result.output
+    with app.app_context():
+        assert custody.chain_events(None)[-1].action == "SIGNING_KEY_REVOKED"
+
+
+def test_running_app_picks_up_a_rotation_done_elsewhere(app, tmp_path):
+    """The CLI runs in another process; the web app must start using the new key."""
+    other = make_app(tmp_path / "other", SIGNING_KEY_FILE=app.config["SIGNING_KEY_FILE"])
+    with other.app_context():
+        keys.rotate()
+        new_fp = keys.fingerprint()
+    with app.app_context():
+        assert keys.fingerprint() == new_fp
+        assert keys.sign({})["key_fingerprint"] == new_fp
+
+
+def test_export_includes_previous_keys(app, as_alice, tmp_path):
+    import io
+    import zipfile
+
+    case_id = create_case(as_alice, "CR-PK")
+    as_alice.post(f"/cases/{case_id}/reports")
+    old_fp = app.extensions["signing_fingerprint"]
+    _rotate(app)
+    data = as_alice.post(f"/cases/{case_id}/export").data
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        assert f"previous-keys/{old_fp[:16]}.pem" in zf.namelist()
+        manifest = json.loads(zf.read("manifest.json"))
+    assert manifest["previous_signing_keys"][0]["fingerprint"] == old_fp
+    assert manifest["signing_key_fingerprint"] == app.extensions["signing_fingerprint"]

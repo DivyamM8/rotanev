@@ -13,12 +13,37 @@
         <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('reports.signing_key_pem') }}"><i class="bi bi-download"></i> Download public key</a>
       </div>
     </div>
+    {% if retired %}
+    <div class="card mb-3">
+      <div class="card-header">Previous keys</div>
+      <div class="card-body p-0">
+        <table class="table table-sm align-middle mb-0">
+          <thead><tr><th>Fingerprint</th><th>Retired</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+          {% for k in retired %}
+            <tr class="{{ 'table-danger' if k.compromised }}">
+              <td class="hash">{{ k.fingerprint }}</td>
+              <td class="small text-nowrap">{{ k.retired_at[:10] }}</td>
+              <td class="small">
+                {% if k.compromised %}<span class="badge text-bg-danger">revoked</span> {{ k.revoked_at[:10] }}: signatures by this key are not trusted
+                {% else %}<span class="badge text-bg-secondary">retired</span> older signatures still verify{% endif %}
+                {% if k.reason %}<div class="text-body-secondary">{{ k.reason }}</div>{% endif %}
+              </td>
+              <td><a class="btn btn-sm btn-outline-secondary" title="Download public key" href="{{ url_for('reports.retired_key_pem', fp=k.fingerprint) }}"><i class="bi bi-download"></i></a></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
     <div class="card">
       <div class="card-header">Checking a signature offline</div>
       <div class="card-body small">
         <p>The offline verifier is a single Python file (<span class="mono">rotanev/offline_verify.py</span>, also included in every case export). It needs only the <span class="mono">cryptography</span> package.</p>
         <pre class="bg-body-tertiary p-2 rounded mb-2">python verify.py RPT-CR-1-01.pdf.sig.json --key rotanev-signing-key.pem --fingerprint {{ fingerprint[:16] }}</pre>
-        <p class="mb-0">Confirm the fingerprint through a second channel (for example by phone) before trusting a key you received with the files.</p>
+        <p>Confirm the fingerprint through a second channel (for example by phone) before trusting a key you received with the files.</p>
+        <p class="mb-0">Administrators replace the key with <span class="mono">flask rotate-signing-key</span> (add <span class="mono">--compromised</span> if it leaked) and revoke an older key with <span class="mono">flask revoke-signing-key</span>. Both are recorded in the audit log.</p>
       </div>
     </div>
   </div>

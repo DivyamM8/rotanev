@@ -40,7 +40,7 @@ def signature_status(report: Report) -> tuple[bool | None, str]:
         return False, reason
     if document["signed"].get("files", {}).get(f"{report.label}.pdf") != report.sha256:
         return False, "signature covers a different file hash"
-    return True, f"signed by this instance (key {document['key_fingerprint'][:16]}…)"
+    return True, f"signed by this instance: {reason}"
 
 
 @bp.route("/cases/<int:case_id>/reports")
@@ -163,7 +163,16 @@ def signature(report_id: int):
 @bp.route("/signing-key")
 @login_required
 def signing_key():
-    return render_template("reports/signing_key.html", fingerprint=keys.fingerprint(), pem=keys.public_pem())
+    return render_template("reports/signing_key.html", fingerprint=keys.fingerprint(), pem=keys.public_pem(),
+                           retired=list(reversed(keys.retired_keys())))
+
+
+@bp.route("/signing-keys/<fp>.pem")
+@login_required
+def retired_key_pem(fp: str):
+    entry = keys.retired_key(fp) or abort(404)
+    return Response(entry["public_pem"], mimetype="application/x-pem-file",
+                    headers={"Content-Disposition": f"attachment; filename=rotanev-signing-key-{fp[:16]}.pem"})
 
 
 @bp.route("/signing-key.pem")

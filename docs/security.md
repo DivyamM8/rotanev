@@ -68,6 +68,13 @@ availability attacks beyond basic rate limiting.
 - Signatures prove *which instance* produced a document. Anyone who steals the
   private key can sign too, so it belongs in the same protected volume as the
   evidence, and in backups.
+- **Key rotation and revocation.** `flask rotate-signing-key` replaces the
+  key; the old public key moves to `retired_signing_keys.json`, and documents
+  it signed keep verifying (marked as signed by a previous key). If a key
+  leaked, rotate with `--compromised`, or revoke an older key with
+  `flask revoke-signing-key`: Rotanev then rejects every signature made with
+  it. Both are logged in the system chain, the Signing key page lists every
+  retired key, and export packages carry the non-revoked previous keys.
 
 ### Access control
 
@@ -207,9 +214,10 @@ All settings are listed in the README.
   checkpoints and reports kept outside Rotanev detect that, but only for
   events up to the newest checkpoint you hold.
 - **The signing key sits on the same server.** An attacker with root there can
-  sign forged documents. There is no HSM, key rotation or revocation list;
-  if the key leaks, make a new one and tell recipients the old fingerprint is
-  no longer trusted.
+  sign forged documents, and there is no HSM. Revoking a key only changes what
+  *this* Rotanev reports: recipients who verify offline must be told that the
+  old fingerprint is no longer trusted. The old private key file is replaced,
+  not securely erased.
 - **No malware scanning.** Evidence may be hostile by nature; it is stored and
   served as-is, and only viewed inline for safe media types.
 - **Root on the host bypasses everything**, including the read-only vault.

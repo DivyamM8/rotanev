@@ -74,6 +74,18 @@ documents get a new fingerprint; older signatures can still be checked with
 the old public key, so keep a copy of that (Signing key page, "Download
 public key").
 
+To replace the key on purpose (for example yearly, or when someone with access
+leaves), run:
+
+```bash
+docker compose exec rotanev flask rotate-signing-key --reason "yearly rotation"
+```
+
+The running app picks up the new key without a restart. If the key may have
+leaked, add `--compromised`; to distrust an older key later, use
+`flask revoke-signing-key FINGERPRINT --reason "..."`. Then send the new public
+key to everyone who verifies your reports.
+
 ## Secret key
 
 If `ROTANEV_SECRET_KEY` is not set, a random key is generated on first start and

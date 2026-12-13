@@ -47,6 +47,9 @@ Contents
   custody.json      the full chain of custody for the case
   evidence/         the original files, exactly as stored
   reports/          generated reports (PDF) and their signatures (.sig.json)
+  previous-keys/    (if present) public keys this instance used before, for
+                    reports signed before a key rotation; revoked keys are
+                    listed in manifest.json and not included
   SHA256SUMS        SHA-256 of every file in this package
   export.sig.json   Ed25519 signature over SHA256SUMS and the facts above
 
@@ -206,10 +209,14 @@ def build(case: Case, user=None) -> Export:
 
             # 4. Manifest, verifier, key, readme
             fingerprint = keys.fingerprint()
+            previous = keys.retired_keys()
             out.add_json("manifest.json", {
                 "format": "rotanev-export/1", "rotanev_version": __version__,
                 "exported_at": _iso(exported_at), "exported_by": exported_by,
                 "signing_key_fingerprint": fingerprint,
+                "previous_signing_keys": [{"fingerprint": k["fingerprint"], "retired_at": k["retired_at"],
+                                           "revoked": bool(k.get("compromised")),
+                                           "revoked_at": k.get("revoked_at")} for k in previous],
                 "case": {"case_number": case.case_number, "title": case.title,
                          "description": case.description, "status": case.status,
                          "created_at": _iso(case.created_at),
@@ -219,6 +226,9 @@ def build(case: Case, user=None) -> Export:
             })
             out.add_bytes("verify.py", Path(__file__).with_name("offline_verify.py").read_bytes())
             out.add_bytes("signing-key.pem", keys.public_pem().encode())
+            for k in previous:  # reports in the package may be signed by an earlier key
+                if not k.get("compromised"):
+                    out.add_bytes(f"previous-keys/{k['fingerprint'][:16]}.pem", k["public_pem"].encode())
             out.add_bytes("README.txt", README.format(
                 case_number=case.case_number, exported_at=_iso(exported_at), exported_by=exported_by,
                 fingerprint=fingerprint, fp16=fingerprint[:16]).encode("utf-8"))

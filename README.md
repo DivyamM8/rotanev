@@ -165,6 +165,9 @@ settings protect against.
   `DIR` (keep them off the server).
 - `flask verify-checkpoint FILE`: check a checkpoint against the live log.
   Exits with status 1 if the log no longer matches.
+- `flask rotate-signing-key [--compromised] [--reason TEXT]`: replace the signing
+  key. Older signatures keep verifying unless the key is marked compromised.
+- `flask revoke-signing-key FINGERPRINT --reason TEXT`: stop trusting a retired key.
 - `flask export-case CASE_NUMBER DIR`: write a case's signed export package to
   `DIR`. Exits with status 1 if it records integrity failures or a broken chain.
 

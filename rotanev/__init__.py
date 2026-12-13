@@ -58,7 +58,7 @@ def create_app(data_dir: str | None = None, **overrides) -> Flask:
 
     @app.context_processor
     def inject_globals():
-        return {"app_version": __version__, "signing_fingerprint": app.extensions["signing_fingerprint"]}
+        return {"app_version": __version__, "signing_fingerprint": keys.fingerprint()}
 
     @app.errorhandler(403)
     def forbidden(_e):
