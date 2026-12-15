@@ -1,4 +1,9 @@
-# Rotanev
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/logo-dark.svg">
+    <img src="docs/logo/logo-light.svg" alt="Rotanev" height="100">
+  </picture>
+</h1>
 
 A self-hosted web app for handling digital evidence without breaking its
 integrity. Files go into a write-once vault, get hashed on the way in, and every
