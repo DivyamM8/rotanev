@@ -1,4 +1,4 @@
-FROM python:3.14-slim
+FROM python:3.15-slim
 
 # exiftool  → embedded metadata (EXIF, XMP, PDF, Office)
 # ffmpeg    → provides ffprobe for audio/video stream details
